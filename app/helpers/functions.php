@@ -140,6 +140,20 @@ function waktuLalu(string $datetime): string
 }
 
 /**
+ * "Sidik jari" isi halaman untuk fitur realtime: dua render halaman yang datanya sama harus
+ * menghasilkan sidik jari yang sama. Bagian yang SELALU berubah dibuang dulu -- <script> inline
+ * dan teks waktu relatif ("5 menit lalu") -- supaya tidak memicu muat-ulang palsu.
+ */
+function pageSignature(string $html): string
+{
+    $html = preg_replace('#<script\b[^>]*>.*?</script>#is', '', $html) ?? $html;
+    $html = preg_replace('/\d+\s+(menit|jam|hari)\s+lalu/iu', 'X lalu', $html) ?? $html;
+    $html = preg_replace('/Baru saja/u', 'X lalu', $html) ?? $html;
+    $html = preg_replace('/\s+/', ' ', $html) ?? $html;
+    return md5($html);
+}
+
+/**
  * Escape output HTML (cegah XSS) -- selalu bungkus data dinamis dengan ini di view
  */
 function e($value): string

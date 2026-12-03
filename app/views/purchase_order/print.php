@@ -15,7 +15,7 @@
         page-break-before: always;
     }
     .po-print-header {
-        border-bottom: 3px solid var(--brand-700, #1E3C72);
+        border-bottom: 3px solid #1E3C72;
         padding-bottom: 10px;
         margin-bottom: 4px;
     }
@@ -28,7 +28,7 @@
     .po-print-company-name {
         font-size: 22px;
         font-weight: 800;
-        color: var(--brand-700, #1E3C72);
+        color: #1E3C72;
         margin: 0;
         line-height: 1.15;
     }
@@ -92,12 +92,12 @@
     }
     .po-print-total-row td {
         font-weight: 700;
-        background: var(--brand-50, #F3F6FB);
+        background: #F3F6FB;
     }
     /* Ringkasan Sub Total / Diskon / PPN / Grand Total -- baris colspan di tabel item yang
        sama, semuanya berwarna sama dengan baris TOTAL lama (.po-print-total-row). */
     .po-print-summary-row td {
-        background: var(--brand-50, #F3F6FB);
+        background: #F3F6FB;
         font-weight: 700;
         text-align: right;
     }

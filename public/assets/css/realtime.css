@@ -1,0 +1,118 @@
+/* =========================================================================
+ * REALTIME -- indikator LIVE, pil "Data baru", toast, kilau saat data diganti.
+ * Murni tampilan untuk public/assets/js/realtime.js.
+ * ========================================================================= */
+
+.rt-live {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-right: .35rem;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: default;
+}
+.rt-dot {
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+    background: #3DDC84;
+    box-shadow: 0 0 0 0 rgba(61, 220, 132, .6);
+    animation: rtPulse 2s ease-out infinite;
+}
+.rt-live[data-state="off"] .rt-dot,
+.rt-live[data-state="expired"] .rt-dot {
+    background: #FFB020;
+    animation: none;
+}
+.rt-live[data-state="expired"] .rt-dot { background: #FF6B6B; }
+
+@keyframes rtPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(61, 220, 132, .55); }
+    70%  { box-shadow: 0 0 0 .45rem rgba(61, 220, 132, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0); }
+}
+
+/* HP: cukup titik berdenyut (ruang topbar sempit) */
+@media (max-width: 575.98px) {
+    .rt-live { padding: .3rem; margin-right: .1rem; }
+    .rt-live-text { display: none; }
+}
+
+/* Pil "Data baru tersedia" */
+.rt-pill {
+    position: fixed;
+    left: 50%;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 1085;
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .55rem 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--brand-700, #1E3C72);
+    color: #fff;
+    font-size: .85rem;
+    box-shadow: 0 8px 22px rgba(10, 63, 133, .35);
+    animation: rtPillIn .25s ease;
+}
+.rt-pill:hover { background: var(--brand-800, #123A74); }
+@keyframes rtPillIn {
+    from { opacity: 0; transform: translate(-50%, 12px); }
+    to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Toast kecil */
+.rt-toast {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    z-index: 1085;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .9rem;
+    border-radius: .6rem;
+    background: rgba(15, 30, 60, .92);
+    color: #fff;
+    font-size: .8rem;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+    animation: rtToastIn .25s ease;
+    transition: opacity .5s ease, transform .5s ease;
+}
+.rt-toast.is-out { opacity: 0; transform: translateY(6px); }
+@keyframes rtToastIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Kilau lembut saat bagian dashboard diganti */
+.rt-flash { animation: rtFlash 1.2s ease; }
+@keyframes rtFlash {
+    0%   { opacity: .35; }
+    100% { opacity: 1; }
+}
+
+/* Angka lonceng bertambah */
+.notif-dot.rt-pop { animation: rtPop .6s ease; }
+@keyframes rtPop {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.5); }
+    100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rt-dot, .rt-pill, .rt-toast, .rt-flash, .notif-dot.rt-pop { animation: none !important; }
+}
+@media print {
+    .rt-live, .rt-pill, .rt-toast { display: none !important; }
+}

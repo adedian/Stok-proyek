@@ -16,7 +16,7 @@
         page-break-before: always;
     }
     .tt-print-header {
-        border-bottom: 3px solid var(--brand-700, #1E3C72);
+        border-bottom: 3px solid #1E3C72;
         padding-bottom: 10px;
         margin-bottom: 12px;
     }
@@ -29,7 +29,7 @@
     .tt-print-company-name {
         font-size: 22px;
         font-weight: 800;
-        color: var(--brand-700, #1E3C72);
+        color: #1E3C72;
         margin: 0;
         line-height: 1.15;
     }

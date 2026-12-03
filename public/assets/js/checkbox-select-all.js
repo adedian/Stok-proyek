@@ -20,9 +20,14 @@
  */
 (function () {
     function wireSelectAllCheckbox(selectAllSelector, rowSelector, onChange) {
-        var selectAllEl = document.querySelector(selectAllSelector);
-        if (!selectAllEl) {
+        if (!document.querySelector(selectAllSelector)) {
             return;
+        }
+
+        // Selalu cari ulang elemennya (bukan simpan referensi): aman kalau markup
+        // diganti / dirender ulang. Listener didelegasikan ke document.
+        function selectAllEl() {
+            return document.querySelector(selectAllSelector);
         }
 
         function rows() {
@@ -30,28 +35,35 @@
         }
 
         function syncSelectAllFromRows() {
-            var all = rows();
-            var checkedCount = all.filter(function (c) { return c.checked; }).length;
-            selectAllEl.checked = all.length > 0 && checkedCount === all.length;
-            selectAllEl.indeterminate = checkedCount > 0 && checkedCount < all.length;
-        }
-
-        // Select All berubah -> paksa semua baris ikut (satu-satunya tempat
-        // yang boleh "memaksa" checked=true/false ke semua baris sekaligus).
-        selectAllEl.addEventListener('change', function () {
-            selectAllEl.indeterminate = false;
-            rows().forEach(function (c) { c.checked = selectAllEl.checked; });
-            if (onChange) onChange();
-        });
-
-        // Baris individual berubah (dicentang ATAU dibatalkan) -> hitung ulang
-        // status Select All dari kondisi baris yang sebenarnya, dua arah.
-        document.addEventListener('change', function (e) {
-            if (!e.target.matches(rowSelector)) {
+            var sa = selectAllEl();
+            if (!sa) {
                 return;
             }
-            syncSelectAllFromRows();
-            if (onChange) onChange();
+            var all = rows();
+            var checkedCount = all.filter(function (c) { return c.checked; }).length;
+            sa.checked = all.length > 0 && checkedCount === all.length;
+            sa.indeterminate = checkedCount > 0 && checkedCount < all.length;
+        }
+
+        document.addEventListener('change', function (e) {
+            var sa = selectAllEl();
+            if (!sa) {
+                return;
+            }
+            // Select All berubah -> paksa semua baris ikut (satu-satunya tempat
+            // yang boleh "memaksa" checked=true/false ke semua baris sekaligus).
+            if (e.target === sa) {
+                sa.indeterminate = false;
+                rows().forEach(function (c) { c.checked = sa.checked; });
+                if (onChange) onChange();
+                return;
+            }
+            // Baris individual berubah (dicentang ATAU dibatalkan) -> hitung ulang
+            // status Select All dari kondisi baris yang sebenarnya, dua arah.
+            if (e.target.matches && e.target.matches(rowSelector)) {
+                syncSelectAllFromRows();
+                if (onChange) onChange();
+            }
         });
 
         // State awal saat halaman dimuat (mis. hasil validasi server / filter ulang).

@@ -1,0 +1,510 @@
+/* ============================================================
+   THEME-REF -- penyesuaian TAMPILAN mengikuti gambar referensi
+   (sidebar biru bergradasi, kartu KPI warna solid, kartu putih
+   dengan bayangan lembut, aksen merah, judul halaman tebal).
+
+   MURNI VISUAL: tidak ada perubahan fungsi/markup/ID/selector JS.
+   Dimuat PALING AKHIR (lihat app.php) supaya menimpa file lain.
+   Untuk membatalkan seluruh tema: hapus 'theme-ref' dari daftar
+   di public/assets/css/app.php -- tampilan kembali seperti semula.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. TOKEN -- palet biru + merah aksen dari referensi
+   ------------------------------------------------------------ */
+:root {
+    --brand-900: #0A3F85;   /* topbar + penutup status bar iOS */
+    --brand-800: #0B4A9C;
+    --brand-700: #0F58B3;
+    --brand-600: #1565C0;
+    --brand-500: #2F7DD1;
+    --brand-100: #DDEAF8;
+    --brand-50:  #F1F6FC;
+
+    --accent: #E31E24;      /* merah referensi (badge, garis aksen, tombol login) */
+    --accent-dark: #C4161C;
+
+    --ink: #1B2A4A;
+    --ink-soft: #56627D;
+    --ink-faint: #8A94A8;
+
+    --bg-app: #F1F3F8;
+    --border: #E3E7F0;
+    --border-soft: #EBEEF5;
+
+    --radius: 10px;
+    --radius-lg: 14px;
+
+    --shadow-xs: 0 1px 3px rgba(23, 50, 110, .06);
+    --shadow-sm: 0 2px 12px rgba(23, 50, 110, .07);
+    --shadow-md: 0 10px 28px rgba(23, 50, 110, .13);
+
+    --sidebar-blue-top: #0B4A9C;
+    --sidebar-blue-bottom: #1668C4;
+}
+
+html {
+    background: var(--brand-900);
+}
+
+body {
+    background: var(--bg-app);
+}
+
+/* ------------------------------------------------------------
+   2. SIDEBAR -- biru bergradasi, item aktif = "tab" terang
+      yang menyatu dengan area konten (seperti referensi)
+   ------------------------------------------------------------ */
+.sidebar {
+    background: linear-gradient(180deg, var(--sidebar-blue-top) 0%, var(--sidebar-blue-bottom) 100%) !important;
+    border-right: 0 !important;
+    color: #fff;
+}
+
+.sidebar .offcanvas-header {
+    border-bottom-color: rgba(255, 255, 255, .15) !important;
+    color: #fff;
+}
+
+.sidebar .offcanvas-title {
+    color: #fff;
+}
+
+.sidebar .btn-close {
+    filter: invert(1) grayscale(1) brightness(2);
+}
+
+.sidebar-brand {
+    border-bottom-color: rgba(255, 255, 255, .16);
+}
+
+.sidebar-brand-text .title {
+    color: #fff;
+}
+
+.sidebar-brand-text .subtitle {
+    color: rgba(255, 255, 255, .62);
+}
+
+.sidebar-group-label {
+    color: rgba(255, 255, 255, .55);
+}
+
+.sidebar .nav-link,
+.sidebar .nav-link.text-dark {
+    color: rgba(255, 255, 255, .9) !important;
+    font-weight: 500;
+}
+
+.sidebar .nav-link i {
+    color: rgba(255, 255, 255, .72);
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.text-dark:hover {
+    background-color: rgba(255, 255, 255, .12);
+    color: #fff !important;
+}
+
+.sidebar .nav-link:hover i {
+    color: #fff;
+}
+
+/* Item aktif: "tab" terang (warna latar halaman) yang menjorok ke tepi kanan
+   sidebar, sehingga tampak menyatu dengan konten -- persis referensi. */
+.sidebar .nav-link.active,
+.sidebar .nav-link.active.text-dark {
+    background-color: var(--bg-app);
+    color: var(--brand-700) !important;
+    font-weight: 700;
+    box-shadow: none;
+    border-radius: 999px 0 0 999px;
+    margin-right: -1rem;       /* = padding kanan .offcanvas-body (p-3) */
+    padding-right: calc(.75rem + 1rem);
+}
+
+.sidebar .nav-link.active i {
+    color: var(--brand-600);
+}
+
+/* Menu "soon" (nonaktif) */
+.sidebar .nav-link.text-muted {
+    color: rgba(255, 255, 255, .5) !important;
+}
+
+.sidebar .nav-link .badge.bg-light {
+    background-color: rgba(255, 255, 255, .16) !important;
+    color: rgba(255, 255, 255, .8) !important;
+    border-color: transparent !important;
+}
+
+/* Mode ikon-saja (desktop collapsed): tab aktif jadi kotak membulat */
+.sidebar-collapsed .sidebar .nav-link.active {
+    border-radius: 12px;
+    margin-right: 0;
+    padding-right: .55rem;
+}
+
+/* Layar sentuh: kompensasi padding .nav-link (responsive.css memaksa .7rem .85rem) */
+@media (max-width: 991.98px) {
+    .sidebar .nav-link.active,
+    .sidebar .nav-link.active.text-dark {
+        padding-right: calc(.85rem + 1rem) !important;
+    }
+}
+
+/* ------------------------------------------------------------
+   3. TOPBAR -- biru solid; avatar kotak membulat + garis tipis
+   ------------------------------------------------------------ */
+.navbar.app-topbar {
+    box-shadow: 0 2px 10px rgba(10, 40, 90, .25);
+}
+
+.app-topbar .navbar-brand i {
+    color: #BFD8F6;
+}
+
+.app-breadcrumb .crumb-current {
+    font-weight: 700;
+    letter-spacing: .01em;
+}
+
+.app-user-avatar {
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .16);
+    border: 1.5px solid rgba(255, 255, 255, .55);
+}
+
+.app-user-avatar.app-user-avatar-solid {
+    background: var(--brand-600);
+    border-color: transparent;
+}
+
+.profile-dropdown-header .app-user-avatar {
+    border-color: transparent;
+}
+
+.topbar-icon-btn .notif-dot {
+    background: var(--accent);
+    border-color: var(--brand-900);
+}
+
+.topbar-dropdown-menu {
+    border: 0;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+}
+
+.topbar-dropdown-header,
+.profile-dropdown-header {
+    background: var(--brand-50);
+}
+
+/* ------------------------------------------------------------
+   4. JUDUL HALAMAN -- besar, tebal ("Header" di referensi)
+   ------------------------------------------------------------ */
+.main-content > .d-flex.justify-content-between h4,
+.main-content > .page-header h4,
+.main-content > h4 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--ink);
+}
+
+@media (max-width: 767.98px) {
+    .main-content > .d-flex.justify-content-between h4,
+    .main-content > .page-header h4,
+    .main-content > h4 {
+        font-size: 1.2rem;
+    }
+}
+
+/* ------------------------------------------------------------
+   5. KARTU -- putih, sudut membulat, bayangan lembut
+   ------------------------------------------------------------ */
+.card {
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+}
+
+.card.shadow-sm {
+    box-shadow: var(--shadow-sm) !important;
+}
+
+.card-header {
+    background: transparent;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+/* Judul seksi kartu: kapital kecil tebal (DEPOSIT PARAMETER, EMPLOYEES, ...) */
+.card-section-title {
+    font-size: .82rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--ink);
+}
+
+.dashboard-date {
+    border: 0;
+    box-shadow: var(--shadow-sm);
+    border-radius: 999px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+/* ------------------------------------------------------------
+   6. KARTU KPI DASHBOARD -- blok warna solid, ikon di kiri,
+      teks putih (seperti 4 kotak berwarna di referensi)
+   ------------------------------------------------------------ */
+.kpi-card {
+    border: 0;
+    border-radius: var(--radius);
+    box-shadow: 0 6px 16px rgba(23, 50, 110, .16);
+    color: #fff;
+    background: linear-gradient(135deg, var(--brand-700), var(--brand-800));
+}
+
+.kpi-card:hover {
+    box-shadow: 0 10px 24px rgba(23, 50, 110, .24);
+}
+
+.kpi-card:has(.kpi-icon.brand)   { background: linear-gradient(135deg, #1565C0, #0B4A9C); }
+.kpi-card:has(.kpi-icon.danger)  { background: linear-gradient(135deg, #EF2B31, #C8161C); }
+.kpi-card:has(.kpi-icon.info)    { background: linear-gradient(135deg, #4A88C7, #3270AF); }
+.kpi-card:has(.kpi-icon.success) { background: linear-gradient(135deg, #25A870, #178A59); }
+.kpi-card:has(.kpi-icon.warning) { background: linear-gradient(135deg, #F0A020, #D9850A); }
+.kpi-card:has(.kpi-icon.purple)  { background: linear-gradient(135deg, #7459CC, #5B43B0); }
+
+.kpi-card .kpi-icon,
+.kpi-card .kpi-icon.brand,
+.kpi-card .kpi-icon.success,
+.kpi-card .kpi-icon.warning,
+.kpi-card .kpi-icon.danger,
+.kpi-card .kpi-icon.info,
+.kpi-card .kpi-icon.purple {
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+}
+
+.kpi-card .kpi-label {
+    color: rgba(255, 255, 255, .88);
+    font-weight: 600;
+}
+
+.kpi-card .kpi-value,
+.kpi-card .kpi-breakdown-qty {
+    color: #fff;
+}
+
+/* Nilai panjang (mis. "Rp 12.500.000") tetap muat di kartu bergaya ikon-kiri */
+@media (min-width: 576px) {
+    .kpi-card .kpi-value {
+        font-size: 1.45rem;
+        overflow-wrap: anywhere;
+    }
+}
+
+.kpi-card .kpi-breakdown-unit,
+.kpi-card .kpi-breakdown-more {
+    color: rgba(255, 255, 255, .78);
+}
+
+.kpi-card .kpi-trend,
+.kpi-card .kpi-trend.up,
+.kpi-card .kpi-trend.down,
+.kpi-card .kpi-trend.flat {
+    color: rgba(255, 255, 255, .9);
+}
+
+/* Layar >= 576px: ikon di kiri, teks bertumpuk di kanan.
+   (< 576px: 2 kolom sempit -> tetap bertumpuk seperti sebelumnya.) */
+@media (min-width: 576px) {
+    .kpi-card {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto auto auto;
+        column-gap: .9rem;
+        align-content: center;
+        align-items: center;
+    }
+
+    .kpi-card > .kpi-icon {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+        align-self: center;
+        margin-bottom: 0;
+        width: 48px;
+        height: 48px;
+        font-size: 1.35rem;
+    }
+
+    .kpi-card > :not(.kpi-icon) {
+        grid-column: 2;
+    }
+}
+
+/* Ukuran/aksen mobile: responsive.css memberi border-top berwarna -> tiadakan */
+@media (max-width: 575.98px) {
+    .kpi-card,
+    .kpi-card:has(.kpi-icon.success),
+    .kpi-card:has(.kpi-icon.warning),
+    .kpi-card:has(.kpi-icon.danger),
+    .kpi-card:has(.kpi-icon.info),
+    .kpi-card:has(.kpi-icon.purple) {
+        border: 0;
+        border-radius: var(--radius);
+    }
+}
+
+/* Kartu peringatan: aksen kiri tetap, tapi bayangan ikut gaya baru */
+.alert-card {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    border-top-color: transparent;
+    border-right-color: transparent;
+    border-bottom-color: transparent;
+}
+
+/* ------------------------------------------------------------
+   7. TOMBOL
+   ------------------------------------------------------------ */
+.btn {
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--brand-600);
+    --bs-btn-border-color: var(--brand-600);
+    --bs-btn-hover-bg: var(--brand-700);
+    --bs-btn-hover-border-color: var(--brand-700);
+    --bs-btn-active-bg: var(--brand-800);
+    --bs-btn-active-border-color: var(--brand-800);
+    --bs-btn-focus-shadow-rgb: 21, 101, 192;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    box-shadow: 0 5px 12px rgba(21, 101, 192, .32);
+}
+
+.btn-danger {
+    --bs-btn-bg: var(--accent);
+    --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-bg: var(--accent-dark);
+    --bs-btn-hover-border-color: var(--accent-dark);
+    --bs-btn-active-bg: var(--accent-dark);
+    --bs-btn-active-border-color: var(--accent-dark);
+}
+
+.btn-outline-secondary {
+    --bs-btn-color: var(--ink-soft);
+    --bs-btn-border-color: #CDD4E2;
+    --bs-btn-hover-bg: var(--brand-50);
+    --bs-btn-hover-color: var(--brand-700);
+    --bs-btn-hover-border-color: var(--brand-500);
+    --bs-btn-active-bg: var(--brand-100);
+    --bs-btn-active-color: var(--brand-800);
+    --bs-btn-active-border-color: var(--brand-500);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--brand-600);
+    --bs-btn-border-color: var(--brand-600);
+    --bs-btn-hover-bg: var(--brand-600);
+    --bs-btn-hover-border-color: var(--brand-600);
+}
+
+/* ------------------------------------------------------------
+   8. TABEL -- kepala abu muda, huruf kecil rapi, garis tipis
+   ------------------------------------------------------------ */
+.table {
+    --bs-table-border-color: var(--border-soft);
+}
+
+.table thead th {
+    font-size: .76rem;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: .01em;
+    color: var(--ink-soft);
+    background-color: #F4F6FA !important;
+    border-bottom: 1px solid var(--border);
+}
+
+.table > tbody > tr > td {
+    font-size: .88rem;
+    border-bottom-color: var(--border-soft);
+}
+
+.table-hover > tbody > tr:hover > * {
+    background-color: var(--brand-50);
+}
+
+.table-responsive {
+    border-radius: var(--radius);
+}
+
+.row-actions .dropdown-menu {
+    border: 0;
+    border-radius: 10px;
+    box-shadow: var(--shadow-md);
+}
+
+/* ------------------------------------------------------------
+   9. FORM, BADGE, MODAL
+   ------------------------------------------------------------ */
+.form-label {
+    color: var(--ink-soft);
+}
+
+.form-control,
+.form-select {
+    border-color: #D8DEEA;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--brand-500);
+    box-shadow: 0 0 0 .2rem rgba(21, 101, 192, .15);
+}
+
+.form-section-title {
+    color: var(--brand-700);
+    border-bottom-color: var(--border);
+}
+
+.modal-content {
+    border-radius: var(--radius-lg);
+    box-shadow: 0 24px 60px rgba(10, 30, 70, .3);
+}
+
+.modal-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.modal-header .modal-title i {
+    color: var(--accent);
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--brand-700);
+}
+
+.main-content .nav-pills .nav-link.active {
+    background-color: var(--brand-600);
+    color: #fff;
+}
+
+a {
+    color: var(--brand-600);
+}
+
+/* Footer: selaras dengan kartu putih */
+.app-footer {
+    border-top-color: var(--border-soft);
+}

@@ -137,6 +137,10 @@ define('ROLE_ADMIN_PROJECT', 'admin_project');
 // Aturan izinnya dibentuk otomatis di permissionFileMatrix() (semua aksi baca = boleh, selain itu tidak).
 define('ROLE_DIREKTUR', 'direktur');
 
+// Staff (2026-12-03): role dasar NOL-akses yang disesuaikan sendiri lewat Pengaturan Sistem > Hak Akses.
+// Bawaan awal: hanya Reimbursement (milik sendiri) + Form + Akun Saya/Notifikasi.
+define('ROLE_STAFF', 'staff');
+
 // DEPRECATED (Revisi 9): role 'finance' & 'gudang' tidak lagi ditawarkan
 // sebagai pilihan (lihat Role::assignableList()). Konstanta DIPERTAHANKAN
 // karena baris role-nya masih ada di DB untuk histori dan sejumlah cek

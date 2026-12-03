@@ -16,6 +16,7 @@
     // count>0) lalu dipakai bersama, supaya dashboard & lonceng tak pernah beda.
     $alertCards = $alerts ?? [];
 ?>
+<div data-rt="alerts">
 <?php if (!empty($alertCards)): ?>
 <div class="mb-4">
     <div class="card-section-title mb-2">Peringatan &amp; Informasi Penting</div>
@@ -39,6 +40,7 @@
     </div>
 </div>
 <?php endif; ?>
+</div>
 
 <?php
     $trendDiterima = $stats['diterima_hari_ini'] <=> $stats['diterima_kemarin'];
@@ -100,7 +102,7 @@
         ];
     }
 ?>
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4" data-rt="kpis">
     <?php foreach ($kpis as $kpi): ?>
         <div class="col-sm-6 col-lg-4 col-xl-3">
             <a href="<?= e($kpi['url']) ?>" class="kpi-card text-decoration-none text-reset">
@@ -163,7 +165,7 @@
 
     <div class="col-xl-4">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
+            <div class="card-body" data-rt="feed">
                 <div class="card-section-title mb-3">Aktivitas Terbaru</div>
                 <?php if (empty($recentActivities)): ?>
                     <div class="empty-state py-4">
@@ -238,8 +240,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     canvas.style.height = '300px';
 
-    function loadPeriod(period) {
-        fetch('<?= BASE_URL ?>/index.php?module=dashboard&action=chartData&period=' + encodeURIComponent(period))
+    function loadPeriod(period, silent) {
+        // silent = penyegaran otomatis (realtime): header X-Realtime agar tak memperpanjang sesi
+        fetch('<?= BASE_URL ?>/index.php?module=dashboard&action=chartData&period=' + encodeURIComponent(period),
+              silent ? { credentials: 'same-origin', headers: { 'X-Realtime': '1' } } : undefined)
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 chart.data.labels = data.labels;
@@ -261,5 +265,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     loadPeriod('7d');
+
+    // Realtime: grafik ikut diperbarui saat ada perubahan data dari user lain.
+    document.addEventListener('hxs:realtime', function () {
+        var active = document.querySelector('.chart-period-filter .active');
+        loadPeriod(active ? active.getAttribute('data-period') : '7d', true);
+    });
 });
 </script>

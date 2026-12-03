@@ -76,6 +76,7 @@ class User extends Model
                     WHEN 'purchase'        THEN 4
                     WHEN 'pic_project'     THEN 5
                     WHEN 'admin_project'   THEN 6
+                    WHEN 'staff'           THEN 7
                     ELSE 99
                 END,
                 r.role_name ASC,

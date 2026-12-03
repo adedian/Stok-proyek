@@ -20,6 +20,31 @@
     <script src="<?= assetUrl('/assets/js/form-draft.js') ?>"></script>
     <script src="<?= assetUrl('/assets/js/pwa.js') ?>"></script>
 
+    <?php if (isLoggedIn()): ?>
+        <?php
+        /* Realtime (public/assets/js/realtime.js): kursor = log terbaru saat halaman ini dirender;
+           mode 'dashboard' = ganti kartu di tempat, 'page' = muat ulang otomatis saat user diam,
+           'none' = hanya lonceng + indikator (form tambah/ubah, cetak, dll tidak pernah disentuh). */
+        require_once ROOT_PATH . '/app/models/ActivityLog.php';
+        $rtModule = $_GET['module'] ?? 'dashboard';
+        $rtAction = $_GET['action'] ?? 'index';
+        $rtIsGet = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET';
+        $rtMode = 'none';
+        if ($rtIsGet && in_array($rtAction, ['index', 'detail', 'summary', 'report'], true)) {
+            $rtMode = ($rtModule === 'dashboard' && $rtAction === 'index') ? 'dashboard' : 'page';
+        }
+        ?>
+        <script>
+            window.HXS_RT = <?= json_encode([
+                'url'    => route('realtime', 'poll'),
+                'cursor' => (new ActivityLog())->latestId(),
+                'mode'   => $rtMode,
+                'sig'    => $hxsPageSig ?? '',
+            ]) ?>;
+        </script>
+        <script src="<?= assetUrl('/assets/js/realtime.js') ?>"></script>
+    <?php endif; ?>
+
     <?php if (isLoggedIn() && VAPID_PUBLIC_KEY !== ''): ?>
         <script>
             window.PUSH_CONFIG = {

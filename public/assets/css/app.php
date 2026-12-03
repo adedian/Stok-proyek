@@ -19,7 +19,8 @@ declare(strict_types=1);
 $files = [
     'variables', 'layout', 'topbar', 'sidebar', 'dashboard', 'cards',
     'tables', 'forms', 'searchable-select', 'buttons', 'badges', 'modals', 'alerts',
-    'utilities', 'responsive', 'pwa',
+    'utilities', 'responsive', 'pwa', 'realtime',
+    'theme-ref', // tema tampilan referensi -- SELALU terakhir (menimpa file lain)
 ];
 
 $paths = [];

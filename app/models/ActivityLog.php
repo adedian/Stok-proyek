@@ -11,8 +11,54 @@ class ActivityLog extends Model
      * lama masih menunjuk ke user_id yang sudah tidak ada di tabel users --
      * cukup dicatat ke error_log(), jangan sampai melempar exception ke atas.
      */
+    /**
+     * Aksi yang BUKAN perubahan data (hanya baca / ekspor / cetak / sesi). Dipakai
+     * fitur realtime supaya sekadar membuka atau mencetak halaman tidak memicu
+     * pembaruan di layar user lain.
+     */
+    public const NON_MUTATING_ACTIONS = [
+        'view', 'login', 'logout', 'login_failed', 'access_denied', 'print', 'export',
+        'kas_view_balance', 'kas_login', 'period_locked_reject',
+    ];
+
+    /**
+     * Posisi terakhir log + jumlah perubahan DATA sejak $since (satu query by PK).
+     * Hanya angka -- tidak membawa isi log, jadi aman dikirim ke user mana pun
+     * (isi halaman tetap diambil lewat halaman biasa yang sudah ber-scope izin).
+     *
+     * @return array{cursor:int, changed:int}
+     */
+    public function eventsSince(int $since): array
+    {
+        $ph = [];
+        $params = ['since' => $since];
+        foreach (self::NON_MUTATING_ACTIONS as $i => $a) {
+            $ph[] = ':na' . $i;
+            $params['na' . $i] = $a;
+        }
+        $row = $this->db->fetchOne(
+            "SELECT (SELECT COALESCE(MAX(id), 0) FROM activity_logs) AS mx,
+                    COALESCE(SUM(module <> 'auth' AND action NOT IN (" . implode(',', $ph) . ")), 0) AS changed
+             FROM activity_logs WHERE id > :since",
+            $params
+        );
+        return ['cursor' => (int) ($row['mx'] ?? 0), 'changed' => (int) ($row['changed'] ?? 0)];
+    }
+
+    /** ID log terbaru (0 bila kosong) -- kursor awal fitur realtime. */
+    public function latestId(): int
+    {
+        $row = $this->db->fetchOne("SELECT COALESCE(MAX(id), 0) AS m FROM activity_logs");
+        return (int) ($row['m'] ?? 0);
+    }
+
     public function log(?int $userId, string $module, string $action, string $description = ''): void
     {
+        // Request latar belakang realtime (header X-Realtime) murni baca: jangan menulis
+        // log, supaya penyegaran otomatis tidak memicu penyegaran berikutnya (lingkaran).
+        if (!empty($_SERVER['HTTP_X_REALTIME'])) {
+            return;
+        }
         try {
             $this->create([
                 'user_id'     => $userId,

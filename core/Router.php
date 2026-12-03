@@ -12,6 +12,7 @@ class Router
         'auth'            => 'AuthController',
         'account'         => 'AccountController',
         'push'            => 'PushController',
+        'realtime'        => 'RealtimeController',
         'dashboard'       => 'DashboardController',
         'information'     => 'InformationController',
         'request_budget'  => 'RequestBudgetController',

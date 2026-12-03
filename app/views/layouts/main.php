@@ -2,7 +2,7 @@
 require ROOT_PATH . '/app/views/layouts/header.php';
 require ROOT_PATH . '/app/views/layouts/sidebar.php';
 ?>
-<div class="main-content flex-grow-1 p-3 p-lg-4" style="background-color: #f4f6f9;">
+<div class="main-content flex-grow-1 p-3 p-lg-4" style="background-color: var(--bg-app);">
     <?php $flash = getFlash(); ?>
     <?php if ($flash): ?>
         <noscript>
@@ -44,6 +44,14 @@ require ROOT_PATH . '/app/views/layouts/sidebar.php';
         </script>
     <?php endif; ?>
 
-    <?php require $viewFile; ?>
+    <?php
+    // Isi halaman ditampung dulu untuk dihitung sidik jarinya (fitur realtime: footer.php).
+    ob_start();
+    require $viewFile;
+    $__viewHtml = ob_get_clean();
+    $hxsPageSig = pageSignature($__viewHtml);
+    echo $__viewHtml;
+    unset($__viewHtml);
+    ?>
 </div>
 <?php require ROOT_PATH . '/app/views/layouts/footer.php'; ?>

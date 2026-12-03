@@ -64,7 +64,12 @@ function checkSessionTimeout()
             header('Location: ' . BASE_URL . '/auth/login?expired=1');
             exit;
         }
-        $_SESSION['last_activity'] = time();
+        // Request latar belakang fitur realtime (header X-Realtime) TIDAK boleh
+        // memperpanjang sesi -- kalau tidak, tab yang dibiarkan terbuka tak akan pernah
+        // kena timeout. Pengecekan kedaluwarsa di atas tetap berlaku.
+        if (empty($_SERVER['HTTP_X_REALTIME'])) {
+            $_SESSION['last_activity'] = time();
+        }
     }
 }
 

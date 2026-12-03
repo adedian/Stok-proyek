@@ -24,7 +24,7 @@ const PERMISSION_LOCKED_MODULES = ['settings', 'user', 'trash', 'period_lock'];
 /** Role yang izinnya bisa diedit di matrix (super_admin selalu full-access). */
 function permissionEditableRoleSlugs(): array
 {
-    return ['purchase', 'accounting', 'pic_project', 'admin_project', 'project_manager', 'direktur'];
+    return ['purchase', 'accounting', 'pic_project', 'admin_project', 'project_manager', 'direktur', 'staff'];
 }
 
 /** Matrix statis config/permissions.php (di-cache per request). */

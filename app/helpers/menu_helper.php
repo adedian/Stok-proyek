@@ -50,6 +50,20 @@ function appMenus(): array
     ];
 }
 
+/**
+ * Halaman pendaratan akun yang TIDAK boleh membuka Dashboard (mis. role Staff): menu pertama di sidebar yang boleh
+ * dilihat. null bila tak ada satu pun menu yang boleh dibuka.
+ */
+function firstAccessibleMenuModule(): ?string
+{
+    foreach (appMenus() as $menu) {
+        if ($menu['module'] !== 'dashboard' && !empty($menu['active']) && can($menu['module'], 'view')) {
+            return $menu['module'];
+        }
+    }
+    return null;
+}
+
 function menuGroupForModule(string $module): ?string
 {
     foreach (appMenus() as $menu) {
@@ -94,6 +108,7 @@ function roleLabelMap(): array
     return [
         ROLE_SUPER_ADMIN     => 'Super Admin',
         ROLE_DIREKTUR        => 'Direktur',
+        ROLE_STAFF           => 'Staff',
         ROLE_PURCHASE        => 'Purchase',
         ROLE_ACCOUNTING      => 'Accounting',
         ROLE_PIC_PROJECT     => 'PIC Project',

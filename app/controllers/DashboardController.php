@@ -38,6 +38,14 @@ class DashboardController extends Controller
 
     public function __construct()
     {
+        // Akun tanpa izin Dashboard (mis. Staff) tidak diberi 403: arahkan ke menu pertama yang boleh dibuka.
+        if (!empty($_SESSION['user_id']) && !can('dashboard', 'view')) {
+            $landing = firstAccessibleMenuModule();
+            if ($landing !== null) {
+                header('Location: ' . route($landing));
+                exit;
+            }
+        }
         Middleware::requirePermission('dashboard', 'view');
     }
 

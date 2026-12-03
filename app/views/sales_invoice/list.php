@@ -47,6 +47,14 @@
                 </select>
             </div>
             <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Jenis Dokumen</label>
+                <select name="document_kind" class="form-select form-select-sm">
+                    <option value="">Semua Dokumen</option>
+                    <option value="invoice" <?= $filters['document_kind'] === 'invoice' ? 'selected' : '' ?>>Invoice</option>
+                    <option value="proforma" <?= $filters['document_kind'] === 'proforma' ? 'selected' : '' ?>>Proforma Invoice</option>
+                </select>
+            </div>
+            <div class="col-md-2">
                 <label class="form-label small text-muted mb-1">Kategori</label>
                 <select name="invoice_category" class="form-select form-select-sm">
                     <option value="">Semua Kategori</option>

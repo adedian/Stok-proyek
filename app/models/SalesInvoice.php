@@ -351,6 +351,11 @@ class SalesInvoice extends Model
             $sql .= " AND si.invoice_type = :invoice_type";
             $params['invoice_type'] = $filters['invoice_type'];
         }
+        // Jenis Dokumen: 'invoice' (Invoice biasa) vs 'proforma' (Proforma Invoice).
+        if (!empty($filters['document_kind']) && in_array($filters['document_kind'], ['invoice', 'proforma'], true)) {
+            $sql .= " AND si.document_kind = :document_kind";
+            $params['document_kind'] = $filters['document_kind'];
+        }
         if (!empty($filters['invoice_category']) && in_array($filters['invoice_category'], ['barang', 'jasa'], true)) {
             $sql .= " AND si.invoice_category = :invoice_category";
             $params['invoice_category'] = $filters['invoice_category'];

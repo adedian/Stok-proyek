@@ -4,6 +4,7 @@ require_once ROOT_PATH . '/core/Middleware.php';
 require_once ROOT_PATH . '/app/models/FormDocument.php';
 require_once ROOT_PATH . '/app/models/SystemSetting.php';
 require_once ROOT_PATH . '/app/models/ActivityLog.php';
+require_once ROOT_PATH . '/app/models/User.php';
 
 /**
  * FormController -- menu "Form".
@@ -200,6 +201,25 @@ class FormController extends Controller
             setFlash('error', 'Gagal memperbarui form.');
             $this->redirect('form', 'edit', ['id' => $id]);
         }
+    }
+
+    /** Halaman Detail: isian form ditampilkan rapi (bukan layout kertas). Cukup izin lihat Form. */
+    public function detail()
+    {
+        $row = FormDocument::hydrate($this->formModel->find((int) ($_GET['id'] ?? 0)));
+        if (!$row) {
+            setFlash('error', 'Form tidak ditemukan.');
+            $this->redirect('form', 'index');
+        }
+
+        $creator = !empty($row['created_by']) ? (new User())->find((int) $row['created_by']) : null;
+
+        $this->view('form/detail', [
+            'pageTitle'   => 'Detail Form',
+            'form'        => $row,
+            'd'           => $row['d'],
+            'creatorName' => $creator['full_name'] ?? null,
+        ]);
     }
 
     public function print()

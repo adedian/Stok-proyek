@@ -106,6 +106,11 @@ $typeBadge = [
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li>
+                                            <a class="dropdown-item" href="<?= BASE_URL ?>/form/detail/<?= (int) $r['id'] ?>">
+                                                <i class="bi bi-eye"></i> Detail
+                                            </a>
+                                        </li>
+                                        <li>
                                             <a class="dropdown-item" href="<?= BASE_URL ?>/form/print/<?= (int) $r['id'] ?>" target="_blank">
                                                 <i class="bi bi-printer"></i> Cetak
                                             </a>

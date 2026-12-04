@@ -448,6 +448,11 @@
                 </div>
                 <div class="inv-signature-name"><?= e($inv['signature_name']) ?></div>
                 <div class="inv-signature-position"><?= e($inv['signature_position']) ?></div>
+            <?php elseif (!empty($inv['signature_name'])): ?>
+                <?php /* Hanya nama: ruang TTD kosong, nama di bawahnya. */ ?>
+                <div class="inv-signature-placeholder"></div>
+                <div class="inv-signature-name"><?= e($inv['signature_name']) ?></div>
+                <?php if (!empty($inv['signature_position'])): ?><div class="inv-signature-position"><?= e($inv['signature_position']) ?></div><?php endif; ?>
             <?php else: ?>
                 <div class="inv-signature-placeholder">(.....................)</div>
             <?php endif; ?>

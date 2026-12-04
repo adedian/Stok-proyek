@@ -434,14 +434,8 @@ if (empty($terms)) {
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label">Tanda Tangan</label>
-                    <select name="signature_id" class="form-select">
-                        <option value="">-- Tanpa Tanda Tangan Gambar --</option>
-                        <?php foreach ($signatures as $s): ?>
-                            <option value="<?= (int) $s['id'] ?>" <?= (int) ($invoice['signature_id'] ?? 0) === (int) $s['id'] ? 'selected' : '' ?>>
-                                <?= e($s['name']) ?> &middot; <?= e($s['position']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
+                    <input type="text" class="form-control" value="Purwati" readonly>
+                    <div class="form-text">Semua Invoice Keluar ditandatangani oleh Purwati (nama + jabatan Finance, tanpa gambar tanda tangan).</div>
                 </div>
                 <div class="col-12">
                     <label class="form-label">Catatan</label>

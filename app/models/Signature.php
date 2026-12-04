@@ -49,6 +49,31 @@ class Signature extends Model
         );
     }
 
+    /**
+     * Penandatangan TETAP untuk Invoice Keluar: semua invoice ditandatangani Purwati
+     * (akun username 'purwati'), tidak lagi dipilih per invoice. Yang dicetak NAMA + jabatan
+     * "Finance" (tanpa gambar TTD); ruang TTD dibiarkan kosong untuk tanda tangan basah.
+     * Mengembalikan null bila akun tidak ditemukan (cetak jatuh ke pilihan lama).
+     */
+    public function invoiceSigner(): ?array
+    {
+        static $cache = false;
+        if ($cache !== false) {
+            return $cache;
+        }
+        $user = $this->db->fetchOne(
+            "SELECT id, full_name FROM users WHERE username = 'purwati' AND deleted_at IS NULL LIMIT 1"
+        );
+        if (!$user) {
+            return $cache = null;
+        }
+        return $cache = [
+            'signature_name'     => $user['full_name'],
+            'signature_position' => 'Finance',
+            'signature_image'    => '',
+        ];
+    }
+
     public function countFiltered(array $filters): int
     {
         [$sql, $params] = $this->buildListQuery($filters, true);

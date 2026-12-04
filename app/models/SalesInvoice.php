@@ -1,5 +1,6 @@
 <?php
 require_once ROOT_PATH . '/core/Model.php';
+require_once ROOT_PATH . '/app/models/Signature.php';
 require_once ROOT_PATH . '/app/models/SystemSetting.php';
 require_once ROOT_PATH . '/app/models/DocumentNumber.php';
 
@@ -410,7 +411,12 @@ class SalesInvoice extends Model
                 LEFT JOIN sales_orders sord ON sord.id = si.sales_order_id
                 LEFT JOIN delivery_notes dnl ON dnl.id = si.delivery_note_id
                 WHERE si.id = :id AND si.deleted_at IS NULL";
-        return $this->db->fetchOne($sql, ['id' => $id]);
+        $row = $this->db->fetchOne($sql, ['id' => $id]);
+        // Semua Invoice Keluar ditandatangani Purwati (hanya nama, tanpa gambar TTD).
+        if ($row && ($signer = (new Signature())->invoiceSigner())) {
+            $row = array_merge($row, $signer);
+        }
+        return $row;
     }
 
     public function numberExists(string $number, ?int $excludeId = null): bool

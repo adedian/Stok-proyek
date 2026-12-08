@@ -201,6 +201,9 @@ class SalesOrder extends Model
                        COALESCE(agg.lines_open_stock_full, 0) AS lines_open_stock_full,
                        COALESCE(sj.rows_total, 0)             AS sj_rows_total,
                        COALESCE(sj.rows_on_dn, 0)             AS sj_rows_on_dn,
+                       (SELECT GROUP_CONCAT(si.id, '|', si.invoice_number ORDER BY si.invoice_date, si.id SEPARATOR ';')
+                          FROM sales_invoices si
+                         WHERE si.sales_order_id = so.id AND si.deleted_at IS NULL) AS invoice_refs,
                        CASE
                          WHEN so.status = 'dibatalkan' THEN 'dibatalkan'
                          WHEN so.status = 'draft' THEN 'draft'
@@ -259,7 +262,8 @@ class SalesOrder extends Model
                     'c.client_name',
                     "(SELECT GROUP_CONCAT(x.item_name, ' ', x.item_code SEPARATOR ' ') FROM sales_order_items x WHERE x.sales_order_id = so.id)",
                 ],
-                ['so.order_number', 'so.po_number'],
+                ['so.order_number', 'so.po_number',
+                 "(SELECT GROUP_CONCAT(sx.invoice_number SEPARATOR ' ') FROM sales_invoices sx WHERE sx.sales_order_id = so.id AND sx.deleted_at IS NULL)"],
                 'sokw'
             );
             if ($ss !== '') {

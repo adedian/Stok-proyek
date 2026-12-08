@@ -26,8 +26,14 @@ $fqIn = fn($n) => rtrim(rtrim(number_format((float) $n, 2, ',', ''), '0'), ',') 
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">No. Invoice <span class="text-danger">*</span></label>
-                    <input type="text" name="invoice_number" class="form-control" maxlength="50" required autocomplete="off" placeholder="mis. 001/INV.HME/X/2026">
-                    <div class="form-text">Ketik sendiri, harus unik (maks. 50 karakter).</div>
+                    <?php $numberPreviews = $numberPreviews ?? []; ?>
+                    <input type="text" id="soInvNumber" class="form-control bg-light" readonly tabindex="-1"
+                           value="<?= e($numberPreviews['project'] ?? '') ?>"
+                           data-preview-project="<?= e($numberPreviews['project'] ?? '') ?>"
+                           data-preview-lampu="<?= e($numberPreviews['lampu'] ?? '') ?>"
+                           data-preview-proforma-project="<?= e($numberPreviews['proforma_project'] ?? '') ?>"
+                           data-preview-proforma-lampu="<?= e($numberPreviews['proforma_lampu'] ?? '') ?>">
+                    <div class="form-text">Otomatis, ditetapkan saat disimpan (mengikuti Jenis Invoice, Jenis Dokumen &amp; tanggal).</div>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Tanggal Invoice <span class="text-danger">*</span></label>
@@ -43,14 +49,14 @@ $fqIn = fn($n) => rtrim(rtrim(number_format((float) $n, 2, ',', ''), '0'), ',') 
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Jenis Invoice</label>
-                    <select name="invoice_type" class="form-select" data-no-search>
+                    <select name="invoice_type" id="soInvType" class="form-select" data-no-search>
                         <option value="project">Project (INV.HME)</option>
                         <option value="lampu">Lampu (FKT.HME)</option>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Jenis Dokumen</label>
-                    <select name="document_kind" class="form-select" data-no-search>
+                    <select name="document_kind" id="soInvKind" class="form-select" data-no-search>
                         <option value="invoice">Invoice</option>
                         <option value="proforma">Proforma Invoice</option>
                     </select>
@@ -223,6 +229,16 @@ $fqIn = fn($n) => rtrim(rtrim(number_format((float) $n, 2, ',', ''), '0'), ',') 
         else { w.className = 'small mt-2 text-success'; w.textContent = 'Total persentase termin 100%.'; }
         return ok;
     }
+    // Preview nomor otomatis mengikuti Jenis Invoice & Jenis Dokumen (nomor final ditetapkan server saat simpan).
+    var numEl = document.getElementById('soInvNumber'), typeEl = document.getElementById('soInvType'), kindEl = document.getElementById('soInvKind');
+    function refreshNumber() {
+        var pf = kindEl.value === 'proforma', lamp = typeEl.value === 'lampu';
+        numEl.value = (pf ? (lamp ? numEl.dataset.previewProformaLampu : numEl.dataset.previewProformaProject)
+                          : (lamp ? numEl.dataset.previewLampu : numEl.dataset.previewProject)) || '';
+    }
+    typeEl.addEventListener('change', refreshNumber);
+    kindEl.addEventListener('change', refreshNumber);
+    refreshNumber();
     body.addEventListener('input', recalc);
     termBody.addEventListener('input', recalc);
     document.getElementById('soInvPpn').addEventListener('input', recalc);
@@ -246,7 +262,6 @@ $fqIn = fn($n) => rtrim(rtrim(number_format((float) $n, 2, ',', ''), '0'), ',') 
         if (submitted) { e.preventDefault(); return; }
         var any = false;
         body.querySelectorAll('.so-inv-qty').forEach(function (i) { if (num(i.value) > 0) { any = true; } });
-        if (!form.invoice_number.value.trim()) { e.preventDefault(); alert('No. Invoice wajib diisi.'); return; }
         if (!form.invoice_date.value) { e.preventDefault(); alert('Tanggal invoice wajib diisi.'); return; }
         if (!any) { e.preventDefault(); alert('Isi jumlah tagihan minimal untuk satu barang.'); return; }
         if (!recalc()) { e.preventDefault(); alert('Periksa kembali jumlah tagihan / persentase termin.'); return; }

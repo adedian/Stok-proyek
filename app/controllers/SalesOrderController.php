@@ -571,7 +571,20 @@ class SalesOrderController extends Controller
             'items'      => $items,
             'projects'   => (new Project())->activeList(),
             'signatures' => (new Signature())->activeList(),
+            // Preview nomor otomatis per Jenis Invoice & Jenis Dokumen (tidak menaikkan counter).
+            'numberPreviews' => $this->invoiceNumberPreviews(),
         ]);
+    }
+
+    private function invoiceNumberPreviews(): array
+    {
+        $m = new SalesInvoice();
+        return [
+            'project'          => $m->previewInvoiceNumber('project'),
+            'lampu'            => $m->previewInvoiceNumber('lampu'),
+            'proforma_project' => $m->previewInvoiceNumber('project', null, 'proforma'),
+            'proforma_lampu'   => $m->previewInvoiceNumber('lampu', null, 'proforma'),
+        ];
     }
 
     public function invoiceStore()
@@ -582,7 +595,6 @@ class SalesOrderController extends Controller
         $order = $this->loadOrder($id);
         $this->assertProcessable($order);
 
-        $number = trim((string) preg_replace('/\s+/', ' ', is_string($numberRaw = $_POST['invoice_number'] ?? '') ? $numberRaw : ''));
         $date = (string) ($_POST['invoice_date'] ?? '');
         $tempoRaw = trim((string) (is_string($tempoIn = $_POST['tempo'] ?? '') ? $tempoIn : ''));
         $tempo = ($tempoRaw !== '' && ctype_digit($tempoRaw) && strlen($tempoRaw) <= 4 && (int) $tempoRaw <= INPUT_MAX_TEMPO_DAYS) ? (int) $tempoRaw : null;
@@ -596,13 +608,6 @@ class SalesOrderController extends Controller
 
         $errors = [];
         $invModel = new SalesInvoice();
-        if ($number === '') {
-            $errors[] = 'No. Invoice wajib diisi.';
-        } elseif (mb_strlen($number) > 50) {
-            $errors[] = 'No. Invoice maksimal 50 karakter.';
-        } elseif ($invModel->numberTaken($number)) {
-            $errors[] = "No. Invoice {$number} sudah dipakai invoice lain (termasuk yang ada di Tempat Sampah).";
-        }
         if (!isValidDateString($date)) {
             $errors[] = 'Tanggal invoice wajib diisi dengan tanggal yang valid.';
         }
@@ -677,6 +682,16 @@ class SalesOrderController extends Controller
         }
         assertPeriodOpen('sales_invoice', $date, 'sales_order', 'invoice', ['id' => $id]);
         BackDate::enforce('sales_invoice', $date, null, 'sales_order', 'invoice', ['id' => $id]);
+
+        // Nomor OTOMATIS (mengikuti Jenis Invoice, Jenis Dokumen & tanggal), dibuat SEBELUM beginTransaction():
+        // DocumentNumber::next() punya transaksi atomic sendiri dan PDO tidak mendukung nested transaction.
+        try {
+            $number = $invModel->generateUniqueInvoiceNumber($invoiceType, $date, $kind);
+        } catch (Throwable $e) {
+            error_log('SalesOrder invoiceStore generate nomor error: ' . $e->getMessage());
+            setFlash('error', 'Gagal membuat nomor invoice. Silakan coba lagi.');
+            $this->redirect('sales_order', 'invoice', ['id' => $id]);
+        }
 
         $pdo = getPDO();
         try {

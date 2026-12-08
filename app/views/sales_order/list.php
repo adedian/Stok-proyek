@@ -78,6 +78,7 @@ $canPrint = can('sales_order', 'print');
                         <th>Customer</th>
                         <th>PO Customer</th>
                         <th class="text-end">Total Pesanan</th>
+                        <th>No. Invoice</th>
                         <th>Status Stok</th>
                         <th>Status Order</th>
                         <th>Pengiriman</th>
@@ -87,7 +88,7 @@ $canPrint = can('sales_order', 'print');
                 </thead>
                 <tbody>
                     <?php if (empty($rows)): ?>
-                        <tr><td colspan="11" class="p-0">
+                        <tr><td colspan="12" class="p-0">
                             <div class="empty-state">
                                 <i class="bi bi-bag-check empty-icon"></i>
                                 <?php if (array_filter($filters)): ?>
@@ -120,6 +121,17 @@ $canPrint = can('sales_order', 'print');
                                 <div class="small text-muted"><?= e(formatTanggal($r['po_date'])) ?></div>
                             </td>
                             <td data-label="Total Pesanan" class="text-end"><?= e(formatRupiah($r['total_amount'])) ?></td>
+                            <td data-label="No. Invoice">
+                                <?php
+                                    // Ditarik otomatis dari Invoice Keluar yang terhubung ke order ini (belum dihapus).
+                                    $invRefs = array_filter(explode(';', (string) ($r['invoice_refs'] ?? '')));
+                                ?>
+                                <?php if ($invRefs): foreach ($invRefs as $ref): [$invId, $invNo] = array_pad(explode('|', $ref, 2), 2, ''); ?>
+                                    <div><a href="<?= BASE_URL ?>/sales_invoice/detail/<?= (int) $invId ?>" class="text-decoration-none small"><?= e($invNo) ?></a></div>
+                                <?php endforeach; else: ?>
+                                    <span class="text-muted">-</span>
+                                <?php endif; ?>
+                            </td>
                             <td data-label="Status Stok">
                                 <?php if ($r['stock_status']): ?>
                                     <span class="badge bg-<?= e(SalesOrder::stockBadge($r['stock_status'])) ?>"><?= e(SalesOrder::stockLabel($r['stock_status'])) ?></span>

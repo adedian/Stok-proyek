@@ -118,7 +118,13 @@ class SalesInvoiceController extends Controller
         }
         verifyCsrf();
 
-        [$data, $items, $terms] = $this->collectInput();
+        // Invoice dari Surat Jalan Order Penjualan memakai dasar NET (PPN ditambahkan di atas harga order) supaya
+        // totalnya SAMA dengan Order Penjualan; invoice biasa memakai dasar bruto (lihat SalesInvoice::calculateTotals()).
+        $grossBasis = !$this->deliveryNoteFromOrder();
+        [$data, $items, $terms] = $this->collectInput($grossBasis);
+        if (!$grossBasis) {
+            $data['ppn_mode'] = SalesInvoice::PPN_TIDAK_TERMASUK;   // order selalu "harga net + PPN"; Include PPN tidak berlaku
+        }
         // Perlakuan PPN wajib salah satu dari 2 pilihan; mode kosong/tidak dikenal ditolak validateInput() dengan pesan jelas.
         // "Simpan sebagai Draft" (save_mode=draft): validasi dilonggarkan & invoice belum dihitung sebagai tagihan.
         $isDraft = $this->isDraftSave();
@@ -159,7 +165,7 @@ class SalesInvoiceController extends Controller
 
             $this->lockAndRecheckDeliveryNoteLink($data, $items);
 
-            $totals = $this->calculateTotals($items, $terms, $data['ppn_percent'], $data['ppn_mode']);
+            $totals = $this->calculateTotals($items, $terms, $data['ppn_percent'], $data['ppn_mode'], $grossBasis);
             $data['ppn_percent'] = $totals['ppn_percent'];   // 0 untuk Termasuk PPN
 
             $invoiceId = $this->invoiceModel->create(array_merge($data, [
@@ -630,6 +636,17 @@ class SalesInvoiceController extends Controller
             ],
             'items' => $items,
         ]);
+    }
+
+    /** Apakah Surat Jalan yang dipilih di form (jenis Lampu) berasal dari Order Penjualan -> invoice ikut terikat ke order. */
+    private function deliveryNoteFromOrder(): bool
+    {
+        $dnId = (int) ($_POST['delivery_note_id'] ?? 0);
+        if ($dnId <= 0 || ($_POST['invoice_type'] ?? '') !== 'lampu' || ($_POST['invoice_category'] ?? '') === 'jasa') {
+            return false;
+        }
+        $dn = $this->deliveryNoteModel->findForInvoice($dnId);
+        return $dn && !empty($dn['sales_order_id']);
     }
 
     /**

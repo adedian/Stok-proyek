@@ -492,7 +492,16 @@ if (empty($terms)) {
     //   tidak_termasuk : dasar bruto -> Total = Jumlah x %, DPP = Total / (1 + PPN%), PPN = Total - DPP
     //                    (Total Exclude == Total Include). Invoice dari Order Penjualan tetap dasar NET
     //                    (PPN ditambahkan: Total = DPP + PPN) -- lihat grossBasis.
-    const grossBasis = <?= $soLinked ? 'false' : 'true' ?>;
+    //                    Invoice dari Surat Jalan Order Penjualan juga dasar NET (total harus sama dengan Order):
+    //                    grossBasis diubah false saat Surat Jalan dari order dipilih (lihat setOrderBasis()).
+    let grossBasis = <?= $soLinked ? 'false' : 'true' ?>;
+    function setOrderBasis(fromOrder) {
+        grossBasis = !fromOrder;
+        const incl = document.getElementById('ppnModeIncl');
+        const excl = document.getElementById('ppnModeExcl');
+        if (incl) { incl.disabled = !!fromOrder; }
+        if (fromOrder && excl && !excl.checked) { excl.checked = true; applyPpnMode(); }
+    }
     const ppnModeRadios = document.querySelectorAll('input[name="ppn_mode"]');
     function ppnMode() {
         const checked = document.querySelector('input[name="ppn_mode"]:checked');
@@ -924,6 +933,7 @@ if (empty($terms)) {
         }
         // Lepas kunci harga/qty & ikatan order dari baris yang tadinya diisi dari Surat Jalan order.
         function releaseLocks() {
+            if (!<?= $soLinked ? 'true' : 'false' ?>) { setOrderBasis(false); recalcAll(); }
             tableBody.querySelectorAll('.item-row').forEach(function (row) {
                 row.querySelector('.so-item-id-input').value = '';
                 const price = row.querySelector('.price-input');
@@ -981,6 +991,7 @@ if (empty($terms)) {
             rows = tableBody.querySelectorAll('.item-row');
             j.items.forEach(function (it, i) { fillRow(rows[i], it); });
 
+            setOrderBasis(!!dn.from_order);
             if (dn.from_order) {
                 const cn = document.querySelector('[name="contract_number"]');
                 const cd = document.querySelector('[name="contract_date"]');

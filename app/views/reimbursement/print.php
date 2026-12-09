@@ -36,7 +36,7 @@ $dateLong = formatTanggalLengkap($r['reimb_date']);
     .rb-sign td { width: 33%; vertical-align: top; padding-top: 4px; }
     .rb-sign .space { height: 70px; }
     .rb-foot { margin-top: 10px; font-size: 8px; color: #888; text-align: right; }
-    @page { size: A4 portrait; margin: 10mm; }
+    @page { size: A4 portrait; margin: 3mm 10mm 10mm 10mm; } /* margin atas dikurangi ~2 baris (10mm -> 3mm) agar seluruh isi naik */
     @media print { .rb-sheet { max-width: none; margin: 0; padding: 0; } }
 </style>
 

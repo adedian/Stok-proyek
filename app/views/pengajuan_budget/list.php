@@ -57,6 +57,7 @@ $canCreate = can('pengajuan_budget', 'create');
                     <tr>
                         <th style="width:50px">No</th>
                         <th>No. Pengajuan</th>
+                        <th>Rekening Tujuan</th>
                         <th>Tanggal</th>
                         <th>Pengaju</th>
                         <th>No. PO</th>
@@ -68,7 +69,7 @@ $canCreate = can('pengajuan_budget', 'create');
                 </thead>
                 <tbody>
                     <?php if (empty($rows)): ?>
-                        <tr><td colspan="9" class="p-0">
+                        <tr><td colspan="10" class="p-0">
                             <div class="empty-state">
                                 <i class="bi bi-file-earmark-text empty-icon"></i>
                                 <div class="empty-title"><?= array_filter($filters) ? 'Tidak ada pengajuan yang sesuai dengan pencarian.' : 'Belum ada Pengajuan Budget.' ?></div>
@@ -82,6 +83,11 @@ $canCreate = can('pengajuan_budget', 'create');
                         <tr>
                             <td data-label="No" class="text-muted"><?= (int) ($pagination['offset'] ?? 0) + $n + 1 ?></td>
                             <td data-label="No. Pengajuan"><a href="<?= BASE_URL ?>/pengajuan_budget/detail/<?= $id ?>" class="fw-semibold text-decoration-none"><?= e($r['pengajuan_number']) ?></a><?php if (($r['source_type'] ?? '') === 'reimbursement'): ?> <span class="badge bg-info-subtle text-info-emphasis border" title="Diteruskan otomatis dari Reimbursement"><i class="bi bi-link-45deg"></i> Reimbursement</span><?php endif; ?></td>
+                            <td data-label="Rekening Tujuan"><?php
+                                if (!empty($r['tujuan_refs'])) {
+                                    echo implode('<br>', array_map('e', explode(';;', $r['tujuan_refs'])));
+                                } else { echo '<span class="text-muted">-</span>'; }
+                            ?></td>
                             <td data-label="Tanggal"><?= e(formatTanggal($r['pengajuan_date'])) ?></td>
                             <td data-label="Pengaju"><?= e($r['created_by_name']) ?></td>
                             <td data-label="No. PO"><?php

@@ -179,7 +179,9 @@ class PengajuanBudget extends Model
                     (SELECT COUNT(*) FROM pengajuan_budget_items i WHERE i.pengajuan_id = pb.id) AS item_count,
                     (SELECT COALESCE(SUM(i.amount),0) FROM pengajuan_budget_items i WHERE i.pengajuan_id = pb.id) AS total_amount,
                     (SELECT GROUP_CONCAT(DISTINCT CONCAT(i.purchase_order_id, '|', i.po_number) ORDER BY i.id SEPARATOR ';;')
-                       FROM pengajuan_budget_items i WHERE i.pengajuan_id = pb.id AND i.purchase_order_id IS NOT NULL) AS po_refs
+                       FROM pengajuan_budget_items i WHERE i.pengajuan_id = pb.id AND i.purchase_order_id IS NOT NULL) AS po_refs,
+                    (SELECT GROUP_CONCAT(DISTINCT i.tujuan ORDER BY i.line_no, i.id SEPARATOR ';;')
+                       FROM pengajuan_budget_items i WHERE i.pengajuan_id = pb.id AND i.tujuan <> '') AS tujuan_refs
                FROM pengajuan_budgets pb
                LEFT JOIN users cu ON cu.id = pb.created_by
               {$w}

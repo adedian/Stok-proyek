@@ -17,6 +17,9 @@ $dt = fn($v) => $v ? date('d/m/Y H:i', strtotime((string) $v)) : '-';
         <small class="text-muted">Dibuat oleh <?= e($f['created_by_name']) ?> &middot; <?= e(formatTanggal($f['fee_date'])) ?></small>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        <?php if (can('pengajuan_fee', 'create')): ?>
+            <a href="<?= BASE_URL ?>/pengajuan_fee/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Buat Pengajuan Fee</a>
+        <?php endif; ?>
         <span class="badge bg-<?= e(PengajuanFee::statusBadge($f['status'])) ?> fs-6 align-self-center"><?= e(PengajuanFee::statusLabel($f['status'])) ?></span>
         <a href="<?= BASE_URL ?>/pengajuan_fee/print/<?= $id ?>" target="_blank" class="btn btn-outline-dark"><i class="bi bi-printer"></i> Cetak</a>
         <a href="<?= BASE_URL ?>/pengajuan_fee" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>

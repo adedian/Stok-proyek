@@ -17,6 +17,9 @@ $actionForm = function (string $action, string $label, string $icon, string $btn
         <small class="text-muted">Diajukan oleh <?= e($r['created_by_name']) ?> &middot; <?= e(formatTanggalRentang($r['reimb_date'], $r['reimb_date_end'] ?? null)) ?></small>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        <?php if (can('reimbursement', 'create')): ?>
+            <a href="<?= BASE_URL ?>/reimbursement/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Buat Reimbursement</a>
+        <?php endif; ?>
         <span class="badge bg-<?= e(Reimbursement::statusBadge($r['status'])) ?> fs-6 align-self-center"><?= e(Reimbursement::statusLabel($r['status'])) ?></span>
         <a href="<?= BASE_URL ?>/reimbursement/print/<?= $id ?>" target="_blank" class="btn btn-outline-dark"><i class="bi bi-printer"></i> Cetak</a>
         <a href="<?= BASE_URL ?>/reimbursement" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>

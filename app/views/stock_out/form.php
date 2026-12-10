@@ -22,9 +22,14 @@ $selDstWh = (int) ($selectedDestWarehouseId ?? 0);
             Stok akan otomatis berkurang setelah disimpan
         </small>
     </div>
-    <a href="<?= BASE_URL ?>/stock_out" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Kembali
-    </a>
+    <div class="d-flex gap-2">
+        <?php if ($isEdit && can('stock_out', 'create')): ?>
+            <a href="<?= BASE_URL ?>/stock_out/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah Pengeluaran</a>
+        <?php endif; ?>
+        <a href="<?= BASE_URL ?>/stock_out" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Kembali
+        </a>
+    </div>
 </div>
 
 <form method="POST" action="<?= BASE_URL ?>/index.php?module=stock_out&action=<?= $actionUrl ?>" id="stockOutForm">

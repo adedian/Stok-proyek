@@ -73,6 +73,9 @@ $delDoc = function (string $type, int $docId) use ($actions, $postUrl, $id) {
         <small class="text-muted">Detail Request Budget</small>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        <?php if (can('request_budget', 'create')): ?>
+            <a href="<?= BASE_URL ?>/request_budget/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah Request Budget</a>
+        <?php endif; ?>
         <?php if (!empty($actions['edit'])): ?>
             <a href="<?= BASE_URL ?>/request_budget/edit/<?= $id ?>" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
         <?php endif; ?>

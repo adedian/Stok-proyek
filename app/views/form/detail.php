@@ -21,6 +21,9 @@ $row = function (string $label, $value, bool $raw = false) use ($val) {
         <small class="text-muted">Detail Form &middot; <?= e(FormDocument::typeLabel($type)) ?></small>
     </div>
     <div class="d-flex flex-wrap gap-2">
+        <?php if (can('form', 'create')): ?>
+            <a href="<?= BASE_URL ?>/form/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah Form</a>
+        <?php endif; ?>
         <a href="<?= BASE_URL ?>/form/print/<?= (int) $form['id'] ?>" class="btn btn-outline-dark" target="_blank">
             <i class="bi bi-printer"></i> Cetak
         </a>

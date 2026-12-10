@@ -4,6 +4,9 @@
         <small class="text-muted">Detail Purchase Order</small>
     </div>
     <div class="d-flex gap-2">
+        <?php if (can('purchase_order', 'create')): ?>
+            <a href="<?= BASE_URL ?>/purchase_order/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah PO</a>
+        <?php endif; ?>
         <a href="<?= BASE_URL ?>/purchase_order/print?ids=<?= (int) $po['id'] ?>"
            class="btn btn-outline-dark" target="_blank">
             <i class="bi bi-printer"></i> Cetak PO

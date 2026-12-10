@@ -78,9 +78,14 @@ $curRekeningId = $cash['rekening_id'] ?? '';
 </style>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0"><?= $isEdit ? 'Edit' : 'Tambah' ?> Kas</h4>
-    <a href="<?= BASE_URL ?>/cash" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Kembali
-    </a>
+    <div class="d-flex gap-2">
+        <?php if ($isEdit && can('cash', 'create')): ?>
+            <a href="<?= BASE_URL ?>/cash/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah Kas</a>
+        <?php endif; ?>
+        <a href="<?= BASE_URL ?>/cash" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Kembali
+        </a>
+    </div>
 </div>
 
 <?php if ($isEdit && ($cash['validation_status'] ?? '') === 'ditolak'): ?>

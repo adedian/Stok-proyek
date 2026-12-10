@@ -12,9 +12,14 @@ $selectedPoId = $selectedPo['id'] ?? ($payment['purchase_order_id'] ?? '');
             <?= $paymentNumber ? '(otomatis)' : '' ?>
         </small>
     </div>
-    <a href="<?= BASE_URL ?>/payment" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Kembali
-    </a>
+    <div class="d-flex gap-2">
+        <?php if ($isEdit && can('payment', 'create')): ?>
+            <a href="<?= BASE_URL ?>/payment/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah Pembayaran</a>
+        <?php endif; ?>
+        <a href="<?= BASE_URL ?>/payment" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Kembali
+        </a>
+    </div>
 </div>
 
 <div class="card border-0 shadow-sm">

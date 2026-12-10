@@ -4,6 +4,9 @@
         <small class="text-muted">Detail Invoice Keluar</small>
     </div>
     <div class="d-flex gap-2">
+        <?php if (can('sales_invoice', 'create')): ?>
+            <a href="<?= BASE_URL ?>/sales_invoice/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah Invoice</a>
+        <?php endif; ?>
         <a href="<?= BASE_URL ?>/sales_invoice/print?ids=<?= (int) $invoice['id'] ?>"
            class="btn btn-outline-dark" target="_blank">
             <i class="bi bi-printer"></i> Cetak Invoice

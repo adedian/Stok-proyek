@@ -65,9 +65,14 @@ $curPic = $row['pic'] ?? '';
 </style>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0"><?= $isEdit ? 'Edit' : 'Tambah' ?> Transaksi Bank</h4>
-    <a href="<?= BASE_URL ?>/cash" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Kembali
-    </a>
+    <div class="d-flex gap-2">
+        <?php if ($isEdit && can('bank', 'create')): ?>
+            <a href="<?= BASE_URL ?>/bank/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah Transaksi</a>
+        <?php endif; ?>
+        <a href="<?= BASE_URL ?>/cash" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Kembali
+        </a>
+    </div>
 </div>
 
 <form method="POST" action="<?= BASE_URL ?>/index.php?module=bank&action=<?= $actionUrl ?>" id="bankForm">

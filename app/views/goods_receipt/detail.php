@@ -4,6 +4,9 @@
         <small class="text-muted">Detail Penerimaan Barang</small>
     </div>
     <div class="d-flex gap-2">
+        <?php if (can('goods_receipt', 'create')): ?>
+            <a href="<?= BASE_URL ?>/goods_receipt/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah Penerimaan</a>
+        <?php endif; ?>
         <a href="<?= BASE_URL ?>/goods_receipt/print/<?= (int) $receipt['id'] ?>"
            class="btn btn-outline-dark" target="_blank">
             <i class="bi bi-printer"></i> Cetak

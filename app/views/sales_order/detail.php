@@ -34,6 +34,9 @@ $postForm = function (string $action, array $fields, string $label, string $icon
         </div>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        <?php if (can('sales_order', 'create')): ?>
+            <a href="<?= BASE_URL ?>/sales_order/create" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle"></i> Tambah Order Penjualan</a>
+        <?php endif; ?>
         <a href="<?= BASE_URL ?>/sales_order" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Kembali</a>
         <?php if (can('sales_order', 'print')): ?>
             <a href="<?= BASE_URL ?>/sales_order/print/<?= $id ?>" target="_blank" class="btn btn-outline-dark btn-sm"><i class="bi bi-printer"></i> Cetak</a>

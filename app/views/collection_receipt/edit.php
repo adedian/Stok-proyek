@@ -37,9 +37,15 @@ foreach ($availableInvoices as $inv) {
             <span class="text-muted">(nomor &amp; client tidak bisa diganti)</span>
         </small>
     </div>
-    <a href="<?= BASE_URL ?>/collection_receipt" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Kembali
-    </a>
+    <div class="d-flex gap-2">
+        <?php if (can('collection_receipt', 'create')): ?>
+            <?php /* Tanda Terima dibuat dari Invoice Keluar yang dicentang -> arahkan ke daftar Invoice Keluar */ ?>
+            <a href="<?= BASE_URL ?>/sales_invoice" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Buat Tanda Terima</a>
+        <?php endif; ?>
+        <a href="<?= BASE_URL ?>/collection_receipt" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Kembali
+        </a>
+    </div>
 </div>
 
 <form method="POST" action="<?= BASE_URL ?>/index.php?module=collection_receipt&action=update">

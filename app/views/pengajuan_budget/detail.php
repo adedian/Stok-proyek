@@ -38,6 +38,9 @@ $actionForm = function (string $action, string $label, string $icon, string $btn
         <small class="text-muted">Dibuat oleh <?= e($pb['created_by_name']) ?> &middot; <?= e(formatTanggal($pb['pengajuan_date'])) ?></small>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        <?php if (can('pengajuan_budget', 'create')): ?>
+            <a href="<?= BASE_URL ?>/pengajuan_budget/create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Buat Pengajuan</a>
+        <?php endif; ?>
         <span class="badge bg-<?= e(PengajuanBudget::statusBadge($pb['status'])) ?> fs-6 align-self-center"><?= e(PengajuanBudget::statusLabel($pb['status'])) ?></span>
         <a href="<?= BASE_URL ?>/pengajuan_budget" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Kembali</a>
     </div>

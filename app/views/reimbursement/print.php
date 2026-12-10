@@ -16,7 +16,7 @@ foreach ($items as $it) {
 }
 uksort($groups, fn($a, $b) => ($a === '' ? 0 : 1) <=> ($b === '' ? 0 : 1));
 $city = $r['city'] ?: '';
-$dateLong = formatTanggalLengkap($r['reimb_date']);
+$dateLong = formatTanggalLengkap(!empty($r['reimb_date_end']) ? $r['reimb_date_end'] : $r['reimb_date']); // tanda tangan: tanggal akhir periode
 ?>
 <style>
     .rb-sheet { background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 12px; max-width: 210mm; margin: 0 auto 24px; padding: 12mm; box-sizing: border-box; }
@@ -50,7 +50,7 @@ $dateLong = formatTanggalLengkap($r['reimb_date']);
 <div class="rb-sheet print-page">
     <h2>LAPORAN BIAYA REIMBURSE</h2>
     <table class="rb-head">
-        <tr><td class="lbl">Nama</td><td class="sep">:</td><td><?= e($r['employee_name']) ?></td><td class="lbl">Tanggal</td><td class="sep">:</td><td><?= e(formatTanggal($r['reimb_date'])) ?></td></tr>
+        <tr><td class="lbl">Nama</td><td class="sep">:</td><td><?= e($r['employee_name']) ?></td><td class="lbl">Tanggal</td><td class="sep">:</td><td><?= e(formatTanggalRentang($r['reimb_date'], $r['reimb_date_end'] ?? null)) ?></td></tr>
         <tr><td class="lbl">Divisi</td><td class="sep">:</td><td><?= e($r['division'] ?? '') ?></td><td class="lbl">Kota</td><td class="sep">:</td><td><?= e($city) ?></td></tr>
         <tr><td class="lbl">Tugas</td><td class="sep">:</td><td><?= e($r['task'] ?? '') ?></td><td class="lbl">B S</td><td class="sep">:</td><td><?= $t['kasbon'] > 0 ? e($nf($t['kasbon'])) : '' ?></td></tr>
     </table>

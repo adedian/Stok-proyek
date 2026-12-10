@@ -79,7 +79,7 @@ $canCreate = can('reimbursement', 'create');
                         <tr>
                             <td data-label="No" class="text-muted"><?= (int) ($pagination['offset'] ?? 0) + $n + 1 ?></td>
                             <td data-label="No. Reimbursement"><a href="<?= BASE_URL ?>/reimbursement/detail/<?= $id ?>" class="fw-semibold text-decoration-none"><?= e($r['reimb_number']) ?></a></td>
-                            <td data-label="Tanggal"><?= e(formatTanggal($r['reimb_date'])) ?></td>
+                            <td data-label="Tanggal"><?= e(formatTanggalRentang($r['reimb_date'], $r['reimb_date_end'] ?? null)) ?></td>
                             <td data-label="Nama"><?= e($r['employee_name']) ?><?php if ($viewAll && $r['created_by_name'] && $r['created_by_name'] !== $r['employee_name']): ?><div class="small text-muted">diajukan: <?= e($r['created_by_name']) ?></div><?php endif; ?></td>
                             <td data-label="Tugas"><?= e($r['task'] ?? '') ?></td>
                             <td data-label="Total Pengeluaran" class="text-end"><?= e(formatRupiah($r['total_expense'])) ?></td>

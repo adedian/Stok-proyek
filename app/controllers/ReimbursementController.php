@@ -101,6 +101,7 @@ class ReimbursementController extends Controller
             $id = $this->model->create([
                 'reimb_number'    => $number,
                 'reimb_date'      => $data['reimb_date'],
+                'reimb_date_end'  => $data['reimb_date_end'] ?: null,
                 'employee_name'   => $data['employee_name'],
                 'division'        => $data['division'] ?: null,
                 'city'            => $data['city'] ?: null,
@@ -198,7 +199,7 @@ class ReimbursementController extends Controller
         $oldT = Reimbursement::totals(array_column($oldItems, 'amount'), $r['kasbon_amount']);
 
         $changes = [];
-        foreach (['reimb_date' => 'tanggal', 'employee_name' => 'nama', 'division' => 'divisi', 'city' => 'kota', 'task' => 'tugas'] as $k => $label) {
+        foreach (['reimb_date' => 'tanggal', 'reimb_date_end' => 'tanggal sampai', 'employee_name' => 'nama', 'division' => 'divisi', 'city' => 'kota', 'task' => 'tugas'] as $k => $label) {
             if ((string) ($r[$k] ?? '') !== (string) ($data[$k] ?? '')) {
                 $changes[] = "{$label} diubah";
             }
@@ -221,6 +222,7 @@ class ReimbursementController extends Controller
             }
             $this->model->updateById($id, [
                 'reimb_date'    => $data['reimb_date'],
+                'reimb_date_end' => $data['reimb_date_end'] ?: null,
                 'employee_name' => $data['employee_name'],
                 'division'      => $data['division'] ?: null,
                 'city'          => $data['city'] ?: null,
@@ -611,6 +613,7 @@ class ReimbursementController extends Controller
         $errors = [];
         $data = [
             'reimb_date'    => $s('reimb_date', 10),
+            'reimb_date_end' => $s('reimb_date_end', 10),
             'employee_name' => $s('employee_name', 150),
             'division'      => $s('division', 100),
             'city'          => $s('city', 100),
@@ -619,6 +622,17 @@ class ReimbursementController extends Controller
         ];
         if (!isValidDateString($data['reimb_date'])) {
             $errors[] = 'Tanggal tidak valid.';
+        }
+        if ($data['reimb_date_end'] !== '') {
+            if (!isValidDateString($data['reimb_date_end'])) {
+                $errors[] = 'Tanggal sampai tidak valid.';
+            } elseif (isValidDateString($data['reimb_date']) && $data['reimb_date_end'] < $data['reimb_date']) {
+                $errors[] = 'Tanggal sampai tidak boleh lebih awal dari tanggal mulai.';
+            }
+        }
+        // satu hari saja -> tidak disimpan sebagai rentang
+        if ($data['reimb_date_end'] === $data['reimb_date']) {
+            $data['reimb_date_end'] = '';
         }
         if ($data['employee_name'] === '') {
             $errors[] = 'Nama wajib diisi.';

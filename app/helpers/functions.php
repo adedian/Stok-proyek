@@ -87,6 +87,18 @@ function formatTanggal(?string $date): string
 }
 
 /**
+ * Rentang tanggal: "10 Desember 2026 s/d 12 Desember 2026". Tanpa tanggal akhir (atau sama
+ * dengan awal) -> satu tanggal saja.
+ */
+function formatTanggalRentang(?string $start, ?string $end = null): string
+{
+    if (empty($end) || $end === $start) {
+        return formatTanggal($start);
+    }
+    return formatTanggal($start) . ' s/d ' . formatTanggal($end);
+}
+
+/**
  * Format tanggal Indonesia lengkap dengan nama hari: "Selasa, 18 Agustus 2026".
  * Dipakai untuk badge tanggal di dashboard.
  */

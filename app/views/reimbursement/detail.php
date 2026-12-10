@@ -14,7 +14,7 @@ $actionForm = function (string $action, string $label, string $icon, string $btn
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
         <h4 class="mb-0">Reimbursement <?= e($r['reimb_number']) ?></h4>
-        <small class="text-muted">Diajukan oleh <?= e($r['created_by_name']) ?> &middot; <?= e(formatTanggal($r['reimb_date'])) ?></small>
+        <small class="text-muted">Diajukan oleh <?= e($r['created_by_name']) ?> &middot; <?= e(formatTanggalRentang($r['reimb_date'], $r['reimb_date_end'] ?? null)) ?></small>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         <span class="badge bg-<?= e(Reimbursement::statusBadge($r['status'])) ?> fs-6 align-self-center"><?= e(Reimbursement::statusLabel($r['status'])) ?></span>
@@ -45,7 +45,7 @@ $actionForm = function (string $action, string $label, string $icon, string $btn
         <div class="card-section-title mb-2">Laporan Biaya Reimburse</div>
         <div class="row g-2">
             <div class="col-md-4"><span class="text-muted small d-block">Nama</span><?= e($r['employee_name']) ?></div>
-            <div class="col-md-4"><span class="text-muted small d-block">Tanggal</span><?= e(formatTanggal($r['reimb_date'])) ?></div>
+            <div class="col-md-4"><span class="text-muted small d-block">Tanggal</span><?= e(formatTanggalRentang($r['reimb_date'], $r['reimb_date_end'] ?? null)) ?></div>
             <div class="col-md-4"><span class="text-muted small d-block">B S (kasbon)</span><?= $t['kasbon'] > 0 ? e(formatRupiah($t['kasbon'])) : '-' ?></div>
             <div class="col-md-4"><span class="text-muted small d-block">Divisi</span><?= e($r['division'] ?: '-') ?></div>
             <div class="col-md-4"><span class="text-muted small d-block">Kota</span><?= e($r['city'] ?: '-') ?></div>

@@ -10,6 +10,7 @@ $isEdit = $mode === 'edit';
 $action = $isEdit ? 'update' : 'store';
 $h = fn(string $k, $def = '') => $posted[$k] ?? ($r[$k] ?? $def);
 $dateVal = $h('reimb_date', date('Y-m-d'));
+$dateEndVal = $h('reimb_date_end', '') ?? '';
 $nameVal = $h('employee_name', $defaultName);
 $kasbonVal = $posted !== null ? ($posted['kasbon_raw'] ?? '') : ((float) ($r['kasbon_amount'] ?? 0) > 0 ? rtrim(rtrim(number_format((float) $r['kasbon_amount'], 2, '.', ','), '0'), '.') : '');
 $blank = ['expense_date' => '', 'category_id' => '', 'description' => '', 'amount' => '', 'amount_expr' => null, 'proof_file' => null, 'id' => 0];
@@ -86,8 +87,12 @@ $renderRow = function (array $it) use ($catSelect, $amtText) {
                     <input type="text" name="employee_name" class="form-control" maxlength="150" required value="<?= e($nameVal) ?>">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Tanggal <span class="text-danger">*</span></label>
-                    <input type="date" name="reimb_date" class="form-control" required value="<?= e($dateVal) ?>">
+                    <label class="form-label">Tanggal <span class="text-danger">*</span> <span class="text-muted small">(dari &ndash; sampai)</span></label>
+                    <div class="input-group">
+                        <input type="date" name="reimb_date" id="rbDateFrom" class="form-control" required value="<?= e($dateVal) ?>" title="Tanggal mulai" aria-label="Tanggal mulai">
+                        <span class="input-group-text">s/d</span>
+                        <input type="date" name="reimb_date_end" id="rbDateTo" class="form-control" value="<?= e($dateEndVal) ?>" min="<?= e($dateVal) ?>" title="Tanggal sampai (kosongkan bila satu hari)" aria-label="Tanggal sampai">
+                    </div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">B S <span class="text-muted small">(kasbon / bon sementara, opsional)</span></label>
@@ -226,10 +231,20 @@ $renderRow = function (array $it) use ($catSelect, $amtText) {
     body.addEventListener('input', recalc);
     kasbonEl.addEventListener('input', recalc);
 
+    // Tanggal sampai tidak boleh lebih awal dari tanggal mulai
+    const dFrom = document.getElementById('rbDateFrom'), dTo = document.getElementById('rbDateTo');
+    dFrom.addEventListener('change', function () {
+        dTo.min = dFrom.value || '';
+        if (dTo.value && dFrom.value && dTo.value < dFrom.value) { dTo.value = ''; }
+    });
+
     form.addEventListener('submit', function (e) {
         let msg = '';
         if (!form.employee_name.value.trim()) { msg = 'Nama wajib diisi.'; }
         if (!form.reimb_date.value) { msg = msg || 'Tanggal wajib diisi.'; }
+        if (form.reimb_date_end.value && form.reimb_date.value && form.reimb_date_end.value < form.reimb_date.value) {
+            msg = msg || 'Tanggal sampai tidak boleh lebih awal dari tanggal mulai.';
+        }
         let filled = 0;
         body.querySelectorAll('.rb-row').forEach(function (tr, i) {
             const d = tr.querySelector('[name="expense_date[]"]').value;

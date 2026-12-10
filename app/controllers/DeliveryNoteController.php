@@ -321,7 +321,7 @@ class DeliveryNoteController extends Controller
             $this->redirect('delivery_note', 'index');
         }
 
-        $note['items'] = $this->deliveryNoteModel->itemsByDeliveryNote($id);
+        $note['items'] = $this->deliveryNoteModel->printItemsByDeliveryNote($id);
 
         $this->view('delivery_note/print', [
             'pageTitle' => 'Cetak Surat Jalan',
@@ -357,7 +357,7 @@ class DeliveryNoteController extends Controller
         foreach ($noteIds as $id) {
             $note = $this->deliveryNoteModel->findWithRelations((int) $id);
             if ($note) {
-                $note['items'] = $this->deliveryNoteModel->itemsByDeliveryNote((int) $id);
+                $note['items'] = $this->deliveryNoteModel->printItemsByDeliveryNote((int) $id);
                 $notes[] = $note;
             }
         }

@@ -191,6 +191,28 @@ class DeliveryNote extends Model
         return ['source' => (string) ($row['source_names'] ?? ''), 'dest' => (string) ($row['dest_names'] ?? '')];
     }
 
+    /**
+     * Baris untuk DOKUMEN CETAK: record Pengeluaran yang barang + satuan + catatannya sama digabung
+     * jadi satu baris (qty dijumlah). Satu Surat Jalan bisa memuat >1 record stock_out untuk barang
+     * yang sama (mis. diinput dua kali 20 + 10) -- di surat cetak itu cukup satu baris 30. Urutan
+     * mengikuti kemunculan pertama. Daftar/Edit tetap memakai itemsByDeliveryNote() (per record).
+     */
+    public function printItemsByDeliveryNote(int $id): array
+    {
+        $merged = [];
+        foreach ($this->itemsByDeliveryNote($id) as $row) {
+            $key = mb_strtolower(trim((string) $row['item_name'])) . '|'
+                 . mb_strtolower(trim((string) $row['unit'])) . '|'
+                 . mb_strtolower(trim((string) ($row['notes'] ?? '')));
+            if (isset($merged[$key])) {
+                $merged[$key]['qty'] = (float) $merged[$key]['qty'] + (float) $row['qty'];
+            } else {
+                $merged[$key] = $row;
+            }
+        }
+        return array_values($merged);
+    }
+
     public function itemsByDeliveryNote(int $id): array
     {
         return $this->db->fetchAll(

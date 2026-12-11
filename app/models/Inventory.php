@@ -846,9 +846,51 @@ class Inventory extends Model
                 ? $saldoAwal + $row['mutasi_masuk'] - $row['mutasi_keluar']
                 : (float) $row['qty_available'];
             $row['last_transaction_date'] = $lastDate ? substr($lastDate, 0, 10) : null;
+
+            // Satuan kosong di baris stok lama -> TAMPILKAN satuan barangnya (mis. Pcs). Nilai asli
+            // disimpan di unit_raw: pencocokan transaksi (matchingInventoryIds) tetap memakainya.
+            $row['unit_raw'] = $row['unit'];
+            if (in_array(trim((string) $row['unit']), ['', '-'], true)) {
+                $row['unit'] = $this->displayUnitFor((string) $row['item_name'], (string) $row['unit']);
+            }
         }
 
         return $rows;
+    }
+
+    /** @var array<string,string> cache satuan tampilan per nama barang */
+    private array $displayUnitCache = [];
+
+    /**
+     * Satuan untuk ditampilkan bila baris stok tak punya satuan: satuan Master Barang, atau
+     * (kalau master kosong) satuan baris stok lain dengan nama barang yang sama. Tak ketemu
+     * -> kembalikan nilai asli.
+     */
+    private function displayUnitFor(string $itemName, string $fallback): string
+    {
+        if (isset($this->displayUnitCache[$itemName])) {
+            return $this->displayUnitCache[$itemName] !== '' ? $this->displayUnitCache[$itemName] : $fallback;
+        }
+        $unit = '';
+        $r = $this->db->fetchOne(
+            "SELECT u.unit_name FROM items i JOIN units u ON u.id = i.unit_id
+              WHERE i.item_name = :n AND i.deleted_at IS NULL AND u.deleted_at IS NULL LIMIT 1",
+            ['n' => $itemName]
+        );
+        if (!empty($r['unit_name'])) {
+            $unit = trim((string) $r['unit_name']);
+        }
+        if ($unit === '') {
+            $r = $this->db->fetchOne(
+                "SELECT unit FROM inventory
+                  WHERE item_name = :n AND deleted_at IS NULL AND TRIM(unit) NOT IN ('', '-')
+               ORDER BY id LIMIT 1",
+                ['n' => $itemName]
+            );
+            $unit = trim((string) ($r['unit'] ?? ''));
+        }
+        $this->displayUnitCache[$itemName] = $unit;
+        return $unit !== '' ? $unit : $fallback;
     }
 
     /**
@@ -862,7 +904,8 @@ class Inventory extends Model
     {
         $matchSql = "SELECT id FROM inventory WHERE item_name = :item_name AND unit = :unit AND stock_scope = :stock_scope AND warehouse_id = :warehouse_id"
             . ($row['project_id'] === null ? " AND project_id IS NULL" : " AND project_id = :project_id");
-        $matchParams = ['item_name' => $row['item_name'], 'unit' => $row['unit'], 'stock_scope' => $row['stock_scope'], 'warehouse_id' => $row['warehouse_id']];
+        // unit_raw = satuan asli di tabel inventory (unit di $row bisa sudah diganti satuan tampilan).
+        $matchParams = ['item_name' => $row['item_name'], 'unit' => $row['unit_raw'] ?? $row['unit'], 'stock_scope' => $row['stock_scope'], 'warehouse_id' => $row['warehouse_id']];
         if ($row['project_id'] !== null) {
             $matchParams['project_id'] = $row['project_id'];
         }

@@ -35,6 +35,7 @@ $catSelect = function ($sel) use ($categories) {
 $renderRow = function (array $it) use ($catSelect, $amtText) {
     $iid = (int) ($it['item_id'] ?? $it['id'] ?? 0);
     $proof = $it['proof_file'] ?? null;
+    $pending = $it['proof_pending'] ?? null; // foto sudah terunggah tapi form belum tersimpan
     ob_start(); ?>
     <tr class="rb-row">
         <td data-label="No" class="rb-no text-muted text-center"></td>
@@ -48,7 +49,11 @@ $renderRow = function (array $it) use ($catSelect, $amtText) {
         <td data-label="Bukti (opsional)">
             <input type="hidden" name="item_id[]" value="<?= $iid ?: '' ?>">
             <input type="hidden" name="proof_del[]" class="rb-proof-del" value="0">
-            <?php if ($proof): ?>
+            <input type="hidden" name="proof_pending[]" class="rb-proof-pending" value="<?= e((string) $pending) ?>">
+            <?php if ($pending): ?>
+                <div class="small rb-proof-cur mb-1"><a href="<?= e(fileUrl($pending)) ?>" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> Bukti terunggah (belum disimpan)</a>
+                    <label class="ms-2 text-danger"><input type="checkbox" class="rb-pending-rm"> hapus</label></div>
+            <?php elseif ($proof): ?>
                 <div class="small rb-proof-cur mb-1"><a href="<?= e(fileUrl($proof)) ?>" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> Bukti tersimpan</a>
                     <label class="ms-2 text-danger"><input type="checkbox" class="rb-proof-rm"> hapus</label></div>
             <?php endif; ?>
@@ -216,7 +221,7 @@ $renderRow = function (array $it) use ($catSelect, $amtText) {
         if (body.querySelectorAll('.rb-row').length <= 1) {
             body.querySelectorAll('input:not([type=hidden]), textarea').forEach(function (i) { if (i.type === 'checkbox') { i.checked = false; } else { i.value = ''; } });
             body.querySelectorAll('select').forEach(function (s) { s.selectedIndex = 0; if (window.resyncSearchableSelect) { window.resyncSearchableSelect(s); } });
-            body.querySelectorAll('input[name="item_id[]"]').forEach(function (i) { i.value = ''; });
+            body.querySelectorAll('input[name="item_id[]"], input[name="proof_pending[]"]').forEach(function (i) { i.value = ''; });
             body.querySelectorAll('.rb-proof-cur').forEach(function (d) { d.remove(); });
         } else {
             btn.closest('.rb-row').remove();
@@ -227,7 +232,40 @@ $renderRow = function (array $it) use ($catSelect, $amtText) {
         if (e.target.classList.contains('rb-proof-rm')) {
             e.target.closest('td').querySelector('.rb-proof-del').value = e.target.checked ? '1' : '0';
         }
+        // "hapus" pada foto terunggah (belum disimpan): kosongkan pengaitnya (file di server dibuang otomatis nanti)
+        if (e.target.classList.contains('rb-pending-rm')) {
+            e.target.closest('td').querySelector('.rb-proof-pending').value = e.target.checked ? '' : e.target.dataset.path;
+        }
+        // Foto besar dari kamera HP dikecilkan di browser sebelum dikirim: kiriman jadi ringan & tidak
+        // melewati batas ukuran server (yang membuat SELURUH form ditolak dan foto hilang).
+        if (e.target.matches('input[type=file][name="proof_file[]"]')) { shrinkProof(e.target); }
     });
+    body.querySelectorAll('.rb-pending-rm').forEach(function (cb) {
+        cb.dataset.path = cb.closest('td').querySelector('.rb-proof-pending').value;
+    });
+    function shrinkProof(input) {
+        const file = input.files && input.files[0];
+        if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 900 * 1024 || !window.DataTransfer) { return; }
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = function () {
+            URL.revokeObjectURL(url);
+            const s = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); // PNG transparan -> latar putih (JPEG)
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            c.toBlob(function (blob) {
+                if (!blob || blob.size >= file.size) { return; }
+                const dt = new DataTransfer();
+                dt.items.add(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+                input.files = dt.files;
+            }, 'image/jpeg', 0.82);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); };
+        img.src = url;
+    }
     body.addEventListener('input', recalc);
     kasbonEl.addEventListener('input', recalc);
 

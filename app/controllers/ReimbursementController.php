@@ -26,6 +26,9 @@ class ReimbursementController extends Controller
 
     private const MAX_ROWS = 200;
     private const PROOF_EXT = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+    /** Kunci session: foto bukti yang SUDAH terunggah tapi form-nya belum tersimpan (path => waktu unggah). */
+    public const PENDING_KEY = 'reimb_pending_proofs';
+    private const PENDING_TTL = 43200; // 12 jam -- foto tertunda yang tak pernah disimpan dibuang
 
     public function __construct()
     {
@@ -73,18 +76,26 @@ class ReimbursementController extends Controller
         Middleware::requirePermission('reimbursement', 'create');
         $this->requirePost();
 
+        $this->sweepPending();
         [$data, $items, $errors] = $this->collectAndValidate([]);
+        $uploaded = [];
+        $usedPending = [];
+        $trash = []; // file lama yang diganti: tak ada di form Tambah, dibuang saja
         if ($errors) {
+            // Foto yang sudah dipilih disimpan dulu & dibawa balik ke form -- tidak perlu dipilih ulang.
+            try {
+                $this->applyProofs($items, [], $uploaded, $trash, $usedPending);
+            } catch (RuntimeException $e) {
+                $errors[] = $e->getMessage();
+            }
             setFlash('error', implode(' ', $errors));
             $this->renderForm('create', null, $items, $data);
             return;
         }
 
-        $uploaded = [];
         try {
-            $items = $this->applyProofs($items, [], $uploaded);
+            $this->applyProofs($items, [], $uploaded, $trash, $usedPending);
         } catch (RuntimeException $e) {
-            $this->cleanup($uploaded);
             setFlash('error', $e->getMessage());
             $this->renderForm('create', null, $items, $data);
             return;
@@ -124,12 +135,13 @@ class ReimbursementController extends Controller
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            $this->cleanup($uploaded);
+            // Foto TIDAK dibuang: tetap tertunda & ikut tampil di form (items membawa proof_pending).
             error_log('Reimbursement store error: ' . $e->getMessage());
             setFlash('error', 'Gagal menyimpan Reimbursement. Silakan coba lagi.');
             $this->renderForm('create', null, $items, $data);
             return;
         }
+        $this->releasePending(array_merge($uploaded, $usedPending)); // kini dirujuk data tersimpan
 
         $this->logAct('create', $id, $number, 'dibuat (' . Reimbursement::statusLabel($status) . ')');
         setFlash('success', "Reimbursement {$number} berhasil disimpan" . ($submitNow ? ' dan diajukan untuk diperiksa.' : ' sebagai Draft.'));
@@ -175,20 +187,28 @@ class ReimbursementController extends Controller
         $id = (int) $r['id'];
         $this->requireEditable($r);
 
+        $this->sweepPending();
         $oldItems = $this->model->items($id);
         [$data, $items, $errors] = $this->collectAndValidate($oldItems);
+        $uploaded = [];
+        $toDelete = [];
+        $usedPending = [];
         if ($errors) {
+            // Foto yang sudah dipilih disimpan dulu & dibawa balik ke form -- tidak perlu dipilih ulang.
+            try {
+                $ignore = [];
+                $this->applyProofs($items, $oldItems, $uploaded, $ignore, $usedPending);
+            } catch (RuntimeException $e) {
+                $errors[] = $e->getMessage();
+            }
             setFlash('error', implode(' ', $errors));
             $this->renderForm('edit', $r, $items, $data);
             return;
         }
 
-        $uploaded = [];
-        $toDelete = [];
         try {
-            $items = $this->applyProofs($items, $oldItems, $uploaded, $toDelete);
+            $this->applyProofs($items, $oldItems, $uploaded, $toDelete, $usedPending);
         } catch (RuntimeException $e) {
-            $this->cleanup($uploaded);
             setFlash('error', $e->getMessage());
             $this->renderForm('edit', $r, $items, $data);
             return;
@@ -245,7 +265,7 @@ class ReimbursementController extends Controller
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            $this->cleanup($uploaded);
+            // Foto TIDAK dibuang: tetap tertunda & ikut tampil di form (items membawa proof_pending).
             if ($e->getMessage() === 'status-berubah') {
                 setFlash('error', 'Status reimbursement sudah berubah, perubahan tidak disimpan.');
                 $this->redirect('reimbursement', 'detail', ['id' => $id]);
@@ -255,6 +275,7 @@ class ReimbursementController extends Controller
             $this->renderForm('edit', $r, $items, $data);
             return;
         }
+        $this->releasePending(array_merge($uploaded, $usedPending)); // kini dirujuk data tersimpan
         $this->cleanup($toDelete); // bukti lama yang diganti/dihapus -- baru dibuang SETELAH commit sukses
 
         $this->logAct('update', $id, $r['reimb_number'], $changes ? implode('; ', $changes) : 'disimpan tanpa perubahan');
@@ -538,6 +559,13 @@ class ReimbursementController extends Controller
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->redirect('reimbursement', 'index');
         }
+        // Kiriman (form + foto) melebihi post_max_size -> PHP mengosongkan $_POST & $_FILES, dan CSRF
+        // tampak "kadaluarsa". Beri pesan yang benar. (Form juga mengecilkan foto di browser sebelum kirim.)
+        if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            setFlash('error', 'Ukuran data yang dikirim melebihi batas server (' . ini_get('post_max_size')
+                . '). Foto bukti terlalu besar -- pilih foto yang lebih kecil atau kurangi jumlah foto per simpan.');
+            $this->redirect('reimbursement', 'index');
+        }
         verifyCsrf();
     }
 
@@ -657,6 +685,8 @@ class ReimbursementController extends Controller
         $amounts = $col('amount');
         $itemIds = $col('item_id');
         $dels = $col('proof_del');
+        $pends = $col('proof_pending');
+        $pendingOk = $this->pendingList();
         $n = max(count($dates), count($cats), count($descs), count($amounts));
         if ($n > self::MAX_ROWS) {
             $errors[] = 'Jumlah baris melebihi batas ' . self::MAX_ROWS . '.';
@@ -685,8 +715,10 @@ class ReimbursementController extends Controller
             $iid = ctype_digit($g($itemIds)) ? (int) $g($itemIds) : 0;
             $hasUpload = !empty($_FILES['proof_file']['name'][$i] ?? '');
             $keepOld = $iid > 0 && isset($oldById[$iid]);
+            $pp = $g($pends);
+            $pp = ($pp !== '' && isset($pendingOk[$pp]) && preg_match('#^uploads/reimbursement/[a-f0-9]{32}\.(jpg|jpeg|png|webp|pdf)$#', $pp)) ? $pp : '';
 
-            if ($date === '' && $cat === 0 && $desc === '' && $amtRaw === '' && !$hasUpload && !$keepOld) {
+            if ($date === '' && $cat === 0 && $desc === '' && $amtRaw === '' && !$hasUpload && !$keepOld && $pp === '') {
                 continue; // baris kosong
             }
             $line = count($items) + 1;
@@ -708,6 +740,7 @@ class ReimbursementController extends Controller
                 'amount' => $parsed ? $parsed[0] : 0.0, 'amount_expr' => $parsed ? $parsed[1] : null,
                 'amount_raw' => $amtRaw, 'item_id' => $keepOld ? $iid : 0,
                 'proof_del' => ($g($dels) === '1'), 'proof_file' => $keepOld ? ($oldById[$iid]['proof_file'] ?? null) : null,
+                'proof_pending' => $pp !== '' ? $pp : null,
                 '_row' => $i,
             ];
         }
@@ -718,11 +751,15 @@ class ReimbursementController extends Controller
     }
 
     /**
-     * Proses upload bukti per baris (setelah validasi lolos supaya tidak ada file yatim). $uploaded = file BARU
-     * (dibuang bila gagal), $toDelete = file LAMA yang diganti/dihapus (dibuang setelah commit).
+     * Proses upload bukti per baris. Foto yang dipilih langsung disimpan & dicatat sebagai "tertunda"
+     * (lihat bagian Foto tertunda) -- dipanggil juga saat validasi form GAGAL supaya foto tidak hilang.
+     * $items DIUBAH di tempat (by reference) sehingga baris yang sudah diproses tetap membawa foto-nya
+     * walau baris berikutnya melempar error. $uploaded = file BARU di request ini, $usedPending = foto
+     * tertunda dari request sebelumnya yang dipakai; keduanya dilepas dari daftar tertunda setelah commit
+     * sukses. $toDelete = file LAMA yang diganti/dihapus (dibuang setelah commit).
      * @throws RuntimeException pesan siap tampil
      */
-    private function applyProofs(array $items, array $oldItems, array &$uploaded, array &$toDelete = []): array
+    private function applyProofs(array &$items, array $oldItems, array &$uploaded, array &$toDelete = [], array &$usedPending = []): void
     {
         $old = [];
         foreach ($oldItems as $o) {
@@ -732,7 +769,12 @@ class ReimbursementController extends Controller
         foreach ($items as $k => $it) {
             $line = $k + 1;
             $oldPath = $it['item_id'] && isset($old[$it['item_id']]) ? ($old[$it['item_id']]['proof_file'] ?? null) : null;
+            $pending = $it['proof_pending'] ?? null;
             $items[$k]['proof_file'] = $oldPath;
+            $items[$k]['proof_pending'] = $pending;
+            if ($pending) {
+                $items[$k]['proof_file'] = $pending; // tampil sebagai bukti terunggah di form bila request ini gagal
+            }
             $row = $it['_row'];
             if (!empty($_FILES['proof_file']['name'][$row] ?? '')) {
                 $_FILES['reimb_proof_one'] = [
@@ -747,10 +789,20 @@ class ReimbursementController extends Controller
                 }
                 if ($new) {
                     $uploaded[] = $new;
+                    $this->registerPending($new);
+                    if ($pending) {
+                        $this->discardPending($pending); // foto tertunda lama digantikan file yang baru dipilih
+                    }
                     $items[$k]['proof_file'] = $new;
+                    $items[$k]['proof_pending'] = $new;
                     if ($oldPath) {
                         $toDelete[] = $oldPath;
                     }
+                }
+            } elseif ($pending) {
+                $usedPending[] = $pending;
+                if ($oldPath) {
+                    $toDelete[] = $oldPath;
                 }
             } elseif ($it['proof_del'] && $oldPath) {
                 $items[$k]['proof_file'] = null;
@@ -766,7 +818,46 @@ class ReimbursementController extends Controller
                 $toDelete[] = $o['proof_file'];
             }
         }
-        return $items;
+    }
+
+    // ---- Foto tertunda ----------------------------------------------------------------------------
+    // Bukti yang dipilih user di-upload & disimpan di server SEGERA (walau form ditolak validasi / DB
+    // gagal), lalu dibawa balik ke form lewat input tersembunyi proof_pending[]. Dengan begitu foto TIDAK
+    // hilang saat Simpan Draft gagal dan form tampil ulang (browser tak bisa mengisi ulang input file).
+    // Path hanya diterima kembali bila tercatat di session pengguna ini (tak bisa dipalsukan).
+
+    private function pendingList(): array
+    {
+        return (isset($_SESSION[self::PENDING_KEY]) && is_array($_SESSION[self::PENDING_KEY])) ? $_SESSION[self::PENDING_KEY] : [];
+    }
+
+    private function registerPending(string $path): void
+    {
+        $_SESSION[self::PENDING_KEY][$path] = time();
+    }
+
+    /** Lepas dari daftar tertunda (file tetap ada -- sudah/akan dirujuk data tersimpan). */
+    private function releasePending(array $paths): void
+    {
+        foreach ($paths as $p) {
+            unset($_SESSION[self::PENDING_KEY][$p]);
+        }
+    }
+
+    /** Buang file tertunda yang digantikan / kedaluwarsa dari disk + daftar. */
+    private function discardPending(string $path): void
+    {
+        unset($_SESSION[self::PENDING_KEY][$path]);
+        deleteUploadedFile($path);
+    }
+
+    private function sweepPending(): void
+    {
+        foreach ($this->pendingList() as $path => $at) {
+            if ((int) $at < time() - self::PENDING_TTL) {
+                $this->discardPending((string) $path);
+            }
+        }
     }
 
     private function cleanup(array $paths): void

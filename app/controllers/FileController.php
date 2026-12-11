@@ -66,15 +66,20 @@ class FileController extends Controller
             }
         } elseif ($folder === 'reimbursement') {
             // Bukti Reimbursement: hanya pengaju pemilik reimbursement itu atau pemeriksa ('view_all'). Pemilik file dicari dari DB.
-            require_once ROOT_PATH . '/app/models/Reimbursement.php';
-            $rm = new Reimbursement();
-            $rid = $rm->reimbursementIdByFilePath($rel);
-            $rrow = $rid ? $rm->findWithRelations($rid) : null;
-            if (!$rrow) {
-                $this->deny(404);
-            }
-            if (!Reimbursement::canViewRow($rrow)) {
-                $this->deny(403);
+            // Foto yang baru diunggah tapi form-nya belum tersimpan (tertunda) hanya terlihat oleh pengunggahnya
+            // (tercatat di session) -- belum ada barisnya di DB.
+            $isPending = isset($_SESSION['reimb_pending_proofs'][$rel]);
+            if (!$isPending) {
+                require_once ROOT_PATH . '/app/models/Reimbursement.php';
+                $rm = new Reimbursement();
+                $rid = $rm->reimbursementIdByFilePath($rel);
+                $rrow = $rid ? $rm->findWithRelations($rid) : null;
+                if (!$rrow) {
+                    $this->deny(404);
+                }
+                if (!Reimbursement::canViewRow($rrow)) {
+                    $this->deny(403);
+                }
             }
         } elseif (!isset(self::GATED[$folder])) {
             // Folder publik tidak seharusnya lewat sini -- arahkan balik ke URL langsung.

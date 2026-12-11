@@ -70,7 +70,7 @@ class VehicleService extends Model
     public function listPaginated(array $f, int $limit, int $offset): array
     {
         $p = [];
-        $sql = 'SELECT s.*, v.plate_number, v.vehicle_type, v.brand, v.model_type,
+        $sql = 'SELECT s.*, v.plate_number, v.vehicle_type, v.brand, v.model_type, v.vehicle_name,
                        (SELECT COUNT(*) FROM vehicle_attachments a WHERE a.service_id = s.id) AS photo_count
                   FROM vehicle_services s JOIN vehicles v ON v.id = s.vehicle_id' . $this->filterSql($f, $p)
             . ' ORDER BY s.service_date DESC, s.id DESC LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
@@ -88,7 +88,7 @@ class VehicleService extends Model
     public function findFull(int $id): ?array
     {
         return $this->db->fetchOne(
-            'SELECT s.*, v.plate_number, v.vehicle_type, v.brand, v.model_type FROM vehicle_services s
+            'SELECT s.*, v.plate_number, v.vehicle_type, v.brand, v.model_type, v.vehicle_name FROM vehicle_services s
                JOIN vehicles v ON v.id = s.vehicle_id WHERE s.id = :id AND s.deleted_at IS NULL',
             ['id' => $id]
         ) ?: null;

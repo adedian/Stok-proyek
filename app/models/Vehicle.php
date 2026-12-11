@@ -61,6 +61,11 @@ class Vehicle extends Model
     /** "Daihatsu Grand Max Minibus" -- merek + tipe (untuk tampilan/cetak). */
     public static function modelLabel(array $v): string
     {
+        // Nama Kendaraan (diisi manual / hasil impor Excel) dipakai apa adanya bila ada; selain itu merek + tipe.
+        $n = trim((string) ($v['vehicle_name'] ?? ''));
+        if ($n !== '') {
+            return $n;
+        }
         return trim(trim((string) ($v['brand'] ?? '')) . ' ' . trim((string) ($v['model_type'] ?? '')));
     }
 
@@ -79,7 +84,7 @@ class Vehicle extends Model
     {
         $w = [];
         if (($f['q'] ?? '') !== '') {
-            $w[] = "(v.plate_number LIKE :q1 OR v.plate_key LIKE :q2 OR v.brand LIKE :q3 OR v.model_type LIKE :q4 OR v.vehicle_type LIKE :q5 OR v.chassis_no LIKE :q6 OR v.engine_no LIKE :q7)";
+            $w[] = "(v.plate_number LIKE :q1 OR v.plate_key LIKE :q2 OR v.vehicle_name LIKE :q8 OR v.owner_name LIKE :q9 OR v.location LIKE :q10 OR v.brand LIKE :q3 OR v.model_type LIKE :q4 OR v.vehicle_type LIKE :q5 OR v.chassis_no LIKE :q6 OR v.engine_no LIKE :q7)";
             $like = '%' . $f['q'] . '%';
             $likeKey = '%' . self::normalizePlate($f['q']) . '%';
             $p['q1'] = $like;
@@ -89,6 +94,9 @@ class Vehicle extends Model
             $p['q5'] = $like;
             $p['q6'] = $like;
             $p['q7'] = $like;
+            $p['q8'] = $like;
+            $p['q9'] = $like;
+            $p['q10'] = $like;
         }
         if (($f['status'] ?? '') !== '' && isset(self::STATUS_LABELS[$f['status']])) {
             $w[] = 'v.status = :st';
@@ -114,7 +122,7 @@ class Vehicle extends Model
     public function listPaginated(array $f, int $limit, int $offset): array
     {
         $p = [];
-        $sql = 'SELECT v.* FROM vehicles v' . $this->filterSql($f, $p)
+        $sql = 'SELECT v.*, (SELECT COUNT(*) FROM vehicle_documents d WHERE d.vehicle_id = v.id) AS doc_count FROM vehicles v' . $this->filterSql($f, $p)
             . ' ORDER BY (v.status = \'tidak_aktif\') ASC, v.plate_number ASC LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
         return $this->db->fetchAll($sql, $p);
     }
@@ -208,6 +216,7 @@ class Vehicle extends Model
             'loan_id' => $d['loan_id'] ?? null,
             'loan_phase' => $d['loan_phase'] ?? null,
             'service_id' => $d['service_id'] ?? null,
+            'handover_id' => $d['handover_id'] ?? null,
             'kind' => $d['kind'] ?? 'foto',
             'file_path' => $d['file_path'],
             'caption' => ($d['caption'] ?? '') !== '' ? mb_substr((string) $d['caption'], 0, 150) : null,
@@ -247,6 +256,7 @@ class Vehicle extends Model
         $checks = [
             'SELECT 1 FROM vehicles WHERE photo_file = :p LIMIT 1',
             'SELECT 1 FROM vehicle_attachments WHERE file_path = :p LIMIT 1',
+            'SELECT 1 FROM vehicle_documents WHERE file_path = :p LIMIT 1',
             'SELECT 1 FROM vehicle_renewals WHERE proof_file = :p OR new_doc_file = :p2 LIMIT 1',
             'SELECT 1 FROM vehicle_loans WHERE sign_company_file = :p OR sign_borrower_file = :p2 OR return_sign_company_file = :p3 OR return_sign_borrower_file = :p4 LIMIT 1',
         ];
@@ -274,6 +284,7 @@ class Vehicle extends Model
         'servis' => 'Servis',
         'perpanjangan_pajak' => 'Perpanjangan Pajak',
         'perpanjangan_surat' => 'Perpanjangan Surat',
+        'serah_terima_surat' => 'Serah Terima Surat',
     ];
 
     private function activityUnionSql(): string
@@ -289,17 +300,22 @@ class Vehicle extends Model
                    NULL, l.updated_at
               FROM vehicle_loans l WHERE l.status = 'dikembalikan' AND l.returned_date IS NOT NULL
             UNION ALL
-            SELECT 'servis', s.service_date, s.vehicle_id, s.id,
+            SELECT 'servis', s.service_date, s.vehicle_id, s.activity_id,
                    CONCAT(s.service_type, IF(s.workshop IS NULL OR s.workshop = '', '', CONCAT(' di ', s.workshop)), IF(s.status = 'proses', ' (dalam proses)', '')),
                    s.total_cost, s.created_at
-              FROM vehicle_services s WHERE s.deleted_at IS NULL
+              FROM vehicle_services s WHERE s.deleted_at IS NULL AND s.activity_id IS NOT NULL
             UNION ALL
-            SELECT IF(r.doc_type = 'pajak_tahunan', 'perpanjangan_pajak', 'perpanjangan_surat'), r.paid_date, r.vehicle_id, r.id,
+            SELECT IF(r.doc_type = 'pajak_tahunan', 'perpanjangan_pajak', 'perpanjangan_surat'), r.paid_date, r.vehicle_id, r.activity_id,
                    CONCAT(IF(r.doc_type = 'lainnya', COALESCE(NULLIF(r.doc_label, ''), 'Dokumen lainnya'),
                              CASE r.doc_type WHEN 'pajak_tahunan' THEN 'Pajak Tahunan' WHEN 'stnk' THEN 'STNK' ELSE 'Perpanjangan STNK 5 Tahunan' END),
                           ' diperpanjang sampai ', DATE_FORMAT(r.new_expiry_date, '%d/%m/%Y')),
                    r.amount, r.created_at
-              FROM vehicle_renewals r";
+              FROM vehicle_renewals r WHERE r.activity_id IS NOT NULL
+            UNION ALL
+            SELECT 'serah_terima_surat', h.handover_date, h.vehicle_id, h.activity_id,
+                   CONCAT(h.doc_name, ' (', IF(h.doc_form = 'salinan', 'salinan', 'asli'), '): ', h.from_party, ' -> ', h.to_party),
+                   NULL, h.created_at
+              FROM vehicle_handovers h WHERE h.deleted_at IS NULL";
     }
 
     private function activityWhere(array $f, array &$p): string
@@ -334,7 +350,7 @@ class Vehicle extends Model
     public function activity(array $f, int $limit, int $offset): array
     {
         $p = [];
-        $sql = 'SELECT a.*, v.plate_number, v.vehicle_type, v.brand, v.model_type FROM (' . $this->activityUnionSql() . ') a'
+        $sql = 'SELECT a.*, v.plate_number, v.vehicle_type, v.brand, v.model_type, v.vehicle_name FROM (' . $this->activityUnionSql() . ') a'
             . ' JOIN vehicles v ON v.id = a.vehicle_id' . $this->activityWhere($f, $p)
             . ' ORDER BY a.act_date DESC, a.sort_ts DESC, a.ref_id DESC LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
         return $this->db->fetchAll($sql, $p);
@@ -347,15 +363,13 @@ class Vehicle extends Model
             case 'peminjaman':
             case 'pengembalian':
                 return can('kendaraan_pinjam', 'view') ? route('kendaraan_pinjam', 'detail', ['id' => (int) $a['ref_id']]) : null;
-            case 'servis':
-                return can('kendaraan_servis', 'view') ? route('kendaraan_servis', 'detail', ['id' => (int) $a['ref_id']]) : null;
-            default:
-                return can('kendaraan_pajak', 'view') ? route('kendaraan_pajak', 'detail', ['id' => (int) $a['ref_id']]) : null;
+            default: // servis, perpanjangan, serah terima: semuanya satu menu Aktivitas (ref_id = id aktivitas)
+                return can('kendaraan_aktivitas', 'view') ? route('kendaraan_aktivitas', 'detail', ['id' => (int) $a['ref_id']]) : null;
         }
     }
 
     public static function activityBadge(string $type): string
     {
-        return ['peminjaman' => 'warning', 'pengembalian' => 'success', 'servis' => 'info', 'perpanjangan_pajak' => 'primary', 'perpanjangan_surat' => 'secondary'][$type] ?? 'secondary';
+        return ['peminjaman' => 'warning', 'pengembalian' => 'success', 'servis' => 'info', 'perpanjangan_pajak' => 'primary', 'perpanjangan_surat' => 'secondary', 'serah_terima_surat' => 'dark'][$type] ?? 'secondary';
     }
 }

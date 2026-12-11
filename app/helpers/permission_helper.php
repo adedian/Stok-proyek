@@ -101,8 +101,8 @@ function permissionLabelMaps(): array
             'information' => 'Pusat Informasi', 'request_budget' => 'Request Budget', 'request_budget_report' => 'Laporan Request Budget', 'request_po' => 'Request PO',
             'pengajuan_budget' => 'Pengajuan Budget (Form)', 'pengajuan_budget_report' => 'Laporan Pengajuan Budget', 'master_rekening_tujuan' => 'Master Rekening Tujuan',
             'reimbursement' => 'Reimbursement', 'pengajuan_fee' => 'Pengajuan Fee', 'rekap_ppn' => 'Rekap PPN',
-            'kendaraan' => 'Kendaraan - Data Kendaraan', 'kendaraan_pinjam' => 'Kendaraan - Peminjaman', 'kendaraan_servis' => 'Kendaraan - Servis',
-            'kendaraan_pajak' => 'Kendaraan - Perpanjangan Surat/Pajak', 'kendaraan_riwayat' => 'Kendaraan - Riwayat Aktivitas', 'kendaraan_laporan' => 'Kendaraan - Laporan',
+            'kendaraan' => 'Kendaraan - Data Kendaraan', 'kendaraan_pinjam' => 'Kendaraan - Peminjaman', 'kendaraan_aktivitas' => 'Kendaraan - Aktivitas',
+            'kendaraan_riwayat' => 'Kendaraan - Riwayat Aktivitas', 'kendaraan_laporan' => 'Kendaraan - Laporan',
         ],
         'actions' => [
             'view' => 'Lihat', 'create' => 'Tambah', 'edit' => 'Ubah', 'delete' => 'Hapus',

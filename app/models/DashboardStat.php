@@ -208,7 +208,7 @@ class DashboardStat
         // Kendaraan -- pengingat PAJAK H-5 / Terlambat (VehicleTax). Hanya untuk akun yang boleh melihat modul Kendaraan.
         // Pemeriksaan terjadwal utamanya lewat cron (bin/kendaraan_cek_pajak.php); maybeRunThrottled() = fallback ringan
         // (paling sering sekali per beberapa jam). Dibungkus try/catch: gangguan modul ini tidak boleh merusak lonceng/dashboard.
-        if (can('kendaraan_pajak', 'view') || can('kendaraan', 'view')) {
+        if (can('kendaraan_aktivitas', 'view') || can('kendaraan', 'view')) {
             try {
                 require_once ROOT_PATH . '/app/models/VehicleTax.php';
                 require_once ROOT_PATH . '/app/models/Vehicle.php';
@@ -223,7 +223,7 @@ class DashboardStat
                         'desc'    => $label . ' jatuh tempo ' . formatTanggal($n['due_date']) . ' - ' . VehicleTax::daysLabel((int) $n['days_left']) . '.',
                         'url'     => $canOpenVehicle
                             ? route('kendaraan', 'detail', ['id' => (int) $n['vehicle_id']])
-                            : route('kendaraan_pajak', 'index'),
+                            : route('kendaraan_aktivitas', 'index', ['category' => 'perpanjangan']),
                         'cta'     => 'Lihat Kendaraan',
                     ];
                 }

@@ -64,8 +64,7 @@ class Router
         'master_rekening_tujuan' => 'MasterRekeningTujuanController',
         'kendaraan'          => 'KendaraanController',
         'kendaraan_pinjam'   => 'KendaraanPinjamController',
-        'kendaraan_servis'   => 'KendaraanServisController',
-        'kendaraan_pajak'    => 'KendaraanPajakController',
+        'kendaraan_aktivitas' => 'KendaraanAktivitasController',
         'kendaraan_riwayat'  => 'KendaraanRiwayatController',
         'kendaraan_laporan'  => 'KendaraanLaporanController',
     ];

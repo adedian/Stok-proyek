@@ -4,6 +4,8 @@ require_once ROOT_PATH . '/app/models/VehicleTax.php';
 require_once ROOT_PATH . '/app/models/VehicleLoan.php';
 require_once ROOT_PATH . '/app/models/VehicleService.php';
 require_once ROOT_PATH . '/app/models/VehicleRenewal.php';
+require_once ROOT_PATH . '/app/models/VehicleHandover.php';
+require_once ROOT_PATH . '/app/models/VehicleDocument.php';
 
 /**
  * Data Kendaraan (master) -- tambah, ubah, detail (+ riwayat aktivitas gabungan), pencarian & filter,
@@ -38,6 +40,7 @@ class KendaraanController extends KendaraanBaseController
             'pagination' => $pg,
             'baseQuery' => http_build_query(array_filter(['module' => 'kendaraan'] + $filters)),
             'today' => date('Y-m-d'),
+            'pendingCount' => can('kendaraan', 'edit') ? $this->pendingCount() : 0,
         ]);
     }
 
@@ -202,12 +205,195 @@ class KendaraanController extends KendaraanBaseController
             'activeLoan' => (new VehicleLoan())->activeLoanOf($id),
             'taxNotes' => (new VehicleTax())->forVehicle($id),
             'renewals' => (new VehicleRenewal())->forVehicle($id),
+            'documents' => (new VehicleDocument())->forVehicle($id),
+            'loans' => (new VehicleLoan())->forVehicle($id),
+            'services' => (new VehicleService())->forVehicle($id),
+            'handovers' => (new VehicleHandover())->forVehicle($id),
             'activity' => $this->model->activity($af, $pg['perPage'], $pg['offset']),
             'af' => $af,
             'pagination' => $pg,
             'baseQuery' => http_build_query(array_filter(['module' => 'kendaraan', 'action' => 'detail', 'id' => $id, 'a_type' => $af['type'], 'a_from' => $af['date_from'], 'a_to' => $af['date_to']])),
             'today' => date('Y-m-d'),
         ]);
+    }
+
+    // =================== Dokumen Kendaraan (inventaris + scan/foto asli) ===================
+
+    /** Tambah / ubah satu dokumen kendaraan (doc_id kosong = tambah). Berkas scan/foto opsional (bisa diunggah belakangan). */
+    public function docSave()
+    {
+        Middleware::requirePermission('kendaraan', 'edit');
+        $v = $this->load();
+        $id = (int) $v['id'];
+        $this->requirePost('kendaraan', 'index');
+        $dm = new VehicleDocument();
+        $docId = (int) ($_POST['doc_id'] ?? 0);
+        $cur = null;
+        if ($docId) {
+            $cur = $dm->find($docId);
+            if (!$cur || (int) $cur['vehicle_id'] !== $id) {
+                setFlash('error', 'Dokumen tidak ditemukan.');
+                $this->redirect('kendaraan', 'detail', ['id' => $id, 'tab' => 'dokumen']);
+            }
+        }
+        $name = $this->str('doc_name', 300);
+        $year = $this->str('doc_year', 4);
+        $errors = [];
+        if ($name === '') {
+            $errors[] = 'Nama dokumen wajib diisi.';
+        }
+        if ($year !== '' && (!ctype_digit($year) || (int) $year < 1950 || (int) $year > (int) date('Y') + 15)) {
+            $errors[] = 'Tahun dokumen tidak valid.';
+        }
+        $file = null;
+        if (!$errors) {
+            try {
+                $file = $this->uploadOne('doc_file');
+            } catch (RuntimeException $e) {
+                $errors[] = $e->getMessage();
+            }
+        }
+        if ($errors) {
+            setFlash('error', implode(' ', $errors));
+            $this->redirect('kendaraan', 'detail', ['id' => $id, 'tab' => 'dokumen']);
+        }
+        $data = [
+            'doc_name' => $name,
+            'doc_type' => $this->str('doc_type', 60) ?: null,
+            'doc_number' => $this->str('doc_number', 100) ?: null,
+            'doc_year' => $year !== '' ? (int) $year : null,
+            'notes' => $this->str('doc_notes', 500) ?: null,
+        ];
+        try {
+            if ($cur) {
+                if ($file) {
+                    $data['file_path'] = $file;
+                }
+                $dm->updateById($docId, $data);
+                if ($file && !empty($cur['file_path'])) {
+                    deleteUploadedFile($cur['file_path']);
+                }
+                $this->logAct('kendaraan', 'update', "Dokumen #{$docId} kendaraan {$v['plate_number']} diubah");
+            } else {
+                $docId = $dm->create($data + ['vehicle_id' => $id, 'file_path' => $file, 'sort_order' => $dm->nextSort($id), 'created_by' => currentUserId()]);
+                $this->logAct('kendaraan', 'create', "Dokumen #{$docId} ({$name}) ditambahkan ke kendaraan {$v['plate_number']}");
+            }
+        } catch (Throwable $e) {
+            $this->cleanup([$file]);
+            error_log('Kendaraan docSave error: ' . $e->getMessage());
+            setFlash('error', 'Gagal menyimpan dokumen.');
+            $this->redirect('kendaraan', 'detail', ['id' => $id, 'tab' => 'dokumen']);
+        }
+        setFlash('success', 'Dokumen disimpan.');
+        $this->redirect('kendaraan', 'detail', ['id' => $id, 'tab' => 'dokumen']);
+    }
+
+    public function docDelete()
+    {
+        Middleware::requirePermission('kendaraan', 'edit');
+        $v = $this->load();
+        $id = (int) $v['id'];
+        $this->requirePost('kendaraan', 'index');
+        $dm = new VehicleDocument();
+        $doc = $dm->find((int) ($_POST['doc_id'] ?? 0));
+        if (!$doc || (int) $doc['vehicle_id'] !== $id) {
+            setFlash('error', 'Dokumen tidak ditemukan.');
+            $this->redirect('kendaraan', 'detail', ['id' => $id, 'tab' => 'dokumen']);
+        }
+        $dm->forceDeleteById((int) $doc['id']);
+        if (!empty($doc['file_path'])) {
+            deleteUploadedFile($doc['file_path']);
+        }
+        $this->logAct('kendaraan', 'delete', "Dokumen #{$doc['id']} ({$doc['doc_name']}) dihapus dari kendaraan {$v['plate_number']}");
+        setFlash('success', 'Dokumen dihapus dari daftar.');
+        $this->redirect('kendaraan', 'detail', ['id' => $id, 'tab' => 'dokumen']);
+    }
+
+    // =================== Menunggu Konfirmasi Impor ===================
+
+    private function pendingCount(): int
+    {
+        try {
+            return (int) ((new Database())->fetchOne("SELECT COUNT(*) AS c FROM vehicle_import_pending WHERE status = 'menunggu'")['c'] ?? 0);
+        } catch (Throwable $e) {
+            return 0;
+        }
+    }
+
+    /** Daftar data hasil impor Excel yang belum boleh dihubungkan otomatis (nopol tidak konsisten / baris kembar). */
+    public function pending()
+    {
+        Middleware::requirePermission('kendaraan', 'edit');
+        $db = new Database();
+        $rows = $db->fetchAll("SELECT p.*, b.source_file, b.imported_at, u.plate_number AS resolved_plate FROM vehicle_import_pending p
+            JOIN vehicle_import_batches b ON b.id = p.batch_id LEFT JOIN vehicles u ON u.id = p.resolved_vehicle_id
+            ORDER BY (p.status = 'menunggu') DESC, p.id");
+        foreach ($rows as &$r) {
+            $r['data'] = json_decode((string) $r['payload'], true) ?: [];
+        }
+        unset($r);
+        $this->view('kendaraan/pending', ['pageTitle' => 'Menunggu Konfirmasi Impor', 'rows' => $rows, 'vehicles' => $this->model->options(null, true)]);
+    }
+
+    public function resolvePending()
+    {
+        Middleware::requirePermission('kendaraan', 'edit');
+        $this->requirePost('kendaraan', 'pending');
+        $db = new Database();
+        $p = $db->fetchOne('SELECT * FROM vehicle_import_pending WHERE id = :id', ['id' => (int) ($_POST['pending_id'] ?? 0)]);
+        if (!$p || $p['status'] !== 'menunggu') {
+            setFlash('error', 'Data tidak ditemukan atau sudah diproses.');
+            $this->redirect('kendaraan', 'pending');
+        }
+        $act = $this->str('act', 10);
+        $data = json_decode((string) $p['payload'], true) ?: [];
+        $vehicleId = null;
+        $note = $this->str('note', 400);
+        $pdo = getPDO();
+        try {
+            $pdo->beginTransaction();
+            if ($act === 'link' && $p['kind'] === 'sheet_dokumen') {
+                $vehicleId = (int) ($_POST['vehicle_id'] ?? 0);
+                $veh = $vehicleId ? $this->model->find($vehicleId) : null;
+                if (!$veh) {
+                    throw new RuntimeException('Pilih kendaraan tujuan dokumen.');
+                }
+                $dm = new VehicleDocument();
+                $ins = $pdo->prepare('INSERT IGNORE INTO vehicle_documents (vehicle_id, doc_name, doc_type, doc_number, doc_year, notes, sort_order, source_sheet, source_text, source_key, import_batch_id, created_by)
+                                      VALUES (:v, :n, :t, :no, :y, :nt, :s, :ss, :st, :sk, :b, :u)');
+                $n = 0;
+                foreach (($data['docs'] ?? []) as $i => $text) {
+                    $d = VehicleDocument::parseLine((string) $text);
+                    $ins->execute(['v' => $vehicleId, 'n' => mb_substr($d['name'], 0, 300), 't' => $d['type'], 'no' => $d['number'], 'y' => $d['year'], 'nt' => $d['notes'],
+                        's' => $dm->nextSort($vehicleId), 'ss' => $data['sheet'] ?? null, 'st' => mb_substr($d['source'], 0, 400), 'sk' => sha1(($data['sheet'] ?? '') . '|' . $i . '|' . $d['source']),
+                        'b' => (int) $p['batch_id'], 'u' => currentUserId()]);
+                    $n += $ins->rowCount();
+                }
+                $note = trim("Dokumen ({$n}) dihubungkan ke {$veh['plate_number']}. " . $note);
+                $status = 'selesai';
+            } elseif ($act === 'ack' && $p['kind'] === 'baris_duplikat') {
+                $status = 'selesai';
+                $note = trim('Dikonfirmasi oleh pengguna. ' . $note);
+            } elseif ($act === 'ignore') {
+                $status = 'diabaikan';
+            } else {
+                throw new RuntimeException('Aksi tidak valid untuk data ini.');
+            }
+            $db->update('vehicle_import_pending', ['status' => $status, 'resolved_vehicle_id' => $vehicleId, 'resolved_note' => $note !== '' ? $note : null, 'resolved_by' => currentUserId(), 'resolved_at' => date('Y-m-d H:i:s')], 'id = :pk', ['pk' => (int) $p['id']]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if (!($e instanceof RuntimeException)) {
+                error_log('Kendaraan resolvePending error: ' . $e->getMessage());
+            }
+            setFlash('error', $e instanceof RuntimeException ? $e->getMessage() : 'Gagal memproses data.');
+            $this->redirect('kendaraan', 'pending');
+        }
+        $this->logAct('kendaraan', 'update', "Impor menunggu konfirmasi #{$p['id']} ({$p['title']}): {$status}");
+        setFlash('success', 'Data menunggu konfirmasi diproses.');
+        $this->redirect('kendaraan', 'pending');
     }
 
     private function load(): array
@@ -235,6 +421,9 @@ class KendaraanController extends KendaraanBaseController
         $taxDue = $this->date('tax_due_date');
         $stnkDue = $this->date('stnk_due_date');
         $year = $this->str('year', 4);
+        $vname = $this->str('vehicle_name', 150);
+        $owner = $this->str('owner_name', 150);
+        $location = $this->str('location', 150);
 
         if ($type === '') {
             $errors[] = 'Jenis kendaraan wajib diisi.';
@@ -261,6 +450,9 @@ class KendaraanController extends KendaraanBaseController
             'vehicle_type' => $type,
             'plate_number' => $plate,
             'plate_key' => Vehicle::normalizePlate($plate),
+            'vehicle_name' => $vname !== '' ? $vname : null,
+            'owner_name' => $owner !== '' ? $owner : null,
+            'location' => $location !== '' ? $location : null,
             'brand' => $brand !== '' ? $brand : null,
             'model_type' => $modelType !== '' ? $modelType : null,
             'year' => $year !== '' ? (int) $year : null,

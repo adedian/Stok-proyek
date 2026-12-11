@@ -85,7 +85,7 @@ class FileController extends Controller
             // Lampiran modul Kendaraan (foto kendaraan/kondisi/servis, bukti bayar pajak, dokumen, tanda tangan digital):
             // boleh dibuka oleh akun yang berhak melihat SALAH SATU halaman modul Kendaraan. Berkas tak dikenal DB -> 404.
             $allowed = false;
-            foreach (['kendaraan', 'kendaraan_pinjam', 'kendaraan_servis', 'kendaraan_pajak', 'kendaraan_riwayat'] as $kmod) {
+            foreach (['kendaraan', 'kendaraan_pinjam', 'kendaraan_aktivitas', 'kendaraan_riwayat'] as $kmod) {
                 if (can($kmod, 'view')) {
                     $allowed = true;
                     break;

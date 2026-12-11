@@ -101,7 +101,7 @@ class VehicleLoan extends Model
     public function listPaginated(array $f, int $limit, int $offset): array
     {
         $p = [];
-        $sql = 'SELECT l.*, v.plate_number, v.vehicle_type, v.brand, v.model_type FROM vehicle_loans l JOIN vehicles v ON v.id = l.vehicle_id'
+        $sql = 'SELECT l.*, v.plate_number, v.vehicle_type, v.brand, v.model_type, v.vehicle_name FROM vehicle_loans l JOIN vehicles v ON v.id = l.vehicle_id'
             . $this->filterSql($f, $p) . ' ORDER BY (l.status = \'aktif\') DESC, l.start_date DESC, l.id DESC LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
         return $this->db->fetchAll($sql, $p);
     }
@@ -109,7 +109,7 @@ class VehicleLoan extends Model
     public function findFull(int $id): ?array
     {
         return $this->db->fetchOne(
-            'SELECT l.*, v.plate_number, v.vehicle_type, v.brand, v.model_type, v.status AS vehicle_status
+            'SELECT l.*, v.plate_number, v.vehicle_type, v.brand, v.model_type, v.vehicle_name, v.status AS vehicle_status
                FROM vehicle_loans l JOIN vehicles v ON v.id = l.vehicle_id WHERE l.id = :id',
             ['id' => $id]
         ) ?: null;

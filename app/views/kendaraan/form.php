@@ -19,6 +19,18 @@ $back = $isEdit ? route('kendaraan', 'detail', ['id' => (int) $v['id']]) : route
         <div class="card-body">
             <div class="card-section-title mb-2">Identitas Kendaraan</div>
             <div class="row g-3">
+                <div class="col-md-12">
+                    <label class="form-label">Nama Kendaraan</label>
+                    <input type="text" name="vehicle_name" class="form-control" maxlength="150" value="<?= e($h('vehicle_name')) ?>" placeholder="mis. Daihatsu Grandmax - Pick Up Putih">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Nama Pemilik</label>
+                    <input type="text" name="owner_name" class="form-control" maxlength="150" value="<?= e($h('owner_name')) ?>">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Lokasi</label>
+                    <input type="text" name="location" class="form-control" maxlength="150" value="<?= e($h('location')) ?>" placeholder="mis. PT Hexa Multi Energi - Proyek">
+                </div>
                 <div class="col-md-4">
                     <label class="form-label">Jenis Kendaraan <span class="text-danger">*</span></label>
                     <input type="text" name="vehicle_type" class="form-control" list="kdrTypes" maxlength="60" required value="<?= e($h('vehicle_type')) ?>" placeholder="mis. Mobil">

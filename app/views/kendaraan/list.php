@@ -18,16 +18,19 @@ $taxBadge = function (?string $due) use ($today) {
         <h4 class="mb-0">Data Kendaraan</h4>
         <small class="text-muted">Master kendaraan perusahaan. Status mengikuti kondisi aktual (dipinjam / servis) dan diperbarui otomatis.</small>
     </div>
-    <?php if ($canCreate): ?>
-        <a href="<?= route('kendaraan', 'create') ?>" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah Kendaraan</a>
-    <?php endif; ?>
+    <div class="d-flex gap-2 flex-wrap">
+        <?php if (!empty($pendingCount)): ?><a href="<?= route('kendaraan', 'pending') ?>" class="btn btn-outline-warning"><i class="bi bi-hourglass-split"></i> Menunggu Konfirmasi Impor <span class="badge bg-warning text-dark"><?= (int) $pendingCount ?></span></a><?php endif; ?>
+        <?php if ($canCreate): ?>
+            <a href="<?= route('kendaraan', 'create') ?>" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Tambah Kendaraan</a>
+        <?php endif; ?>
+    </div>
 </div>
 
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-body">
         <form method="GET" action="<?= route('kendaraan') ?>" class="row g-2 align-items-end">
             <div class="col-12 col-md-4">
-                <label class="form-label small text-muted mb-1">Cari (nopol / merek / tipe / no. rangka)</label>
+                <label class="form-label small text-muted mb-1">Cari (nama / nopol / pemilik / lokasi / merek)</label>
                 <input type="text" name="q" class="form-control form-control-sm" value="<?= e($filters['q']) ?>" placeholder="mis. L 1234 AB atau Grand Max">
             </div>
             <div class="col-6 col-md-2">
@@ -70,13 +73,13 @@ $taxBadge = function (?string $due) use ($today) {
                 <thead class="table-light">
                     <tr>
                         <th style="width:50px">No</th>
+                        <th>Nama Kendaraan</th>
                         <th>No. Polisi</th>
-                        <th>Jenis</th>
-                        <th>Merek / Tipe</th>
-                        <th>Tahun</th>
+                        <th>Pemilik</th>
+                        <th>Lokasi</th>
                         <th>Pajak s/d</th>
-                        <th>STNK s/d</th>
                         <th>Status</th>
+                        <th class="text-center">Dokumen</th>
                         <th class="text-center no-print">Aksi</th>
                     </tr>
                 </thead>
@@ -93,13 +96,13 @@ $taxBadge = function (?string $due) use ($today) {
                     <?php foreach ($rows as $n => $r): $id = (int) $r['id']; ?>
                         <tr>
                             <td data-label="No" class="text-muted"><?= (int) $pagination['offset'] + $n + 1 ?></td>
-                            <td data-label="No. Polisi"><a href="<?= route('kendaraan', 'detail', ['id' => $id]) ?>" class="fw-semibold text-decoration-none"><?= e($r['plate_number']) ?></a></td>
-                            <td data-label="Jenis"><?= e($r['vehicle_type']) ?></td>
-                            <td data-label="Merek / Tipe"><?= e(Vehicle::modelLabel($r) ?: '-') ?></td>
-                            <td data-label="Tahun"><?= $r['year'] ? (int) $r['year'] : '-' ?></td>
+                            <td data-label="Nama Kendaraan"><a href="<?= route('kendaraan', 'detail', ['id' => $id]) ?>" class="text-decoration-none"><?= e(Vehicle::modelLabel($r) ?: $r['vehicle_type']) ?></a></td>
+                            <td data-label="No. Polisi" class="fw-semibold text-nowrap"><?= e($r['plate_number']) ?></td>
+                            <td data-label="Pemilik"><?= e(($r['owner_name'] ?? '') !== '' ? $r['owner_name'] : '-') ?></td>
+                            <td data-label="Lokasi"><?= e(($r['location'] ?? '') !== '' ? $r['location'] : '-') ?></td>
                             <td data-label="Pajak s/d"><?= $taxBadge($r['tax_due_date']) ?></td>
-                            <td data-label="STNK s/d"><?= $r['stnk_due_date'] ? e(formatTanggal($r['stnk_due_date'])) : '<span class="text-muted">-</span>' ?></td>
                             <td data-label="Status"><span class="badge bg-<?= e(Vehicle::statusBadge($r['status'])) ?>"><?= e(Vehicle::statusLabel($r['status'])) ?></span></td>
+                            <td data-label="Dokumen" class="text-center"><?= (int) $r['doc_count'] > 0 ? '<span class="badge bg-secondary">' . (int) $r['doc_count'] . '</span>' : '<span class="text-muted">0</span>' ?></td>
                             <td class="text-center no-print" data-label="Aksi">
                                 <a href="<?= route('kendaraan', 'detail', ['id' => $id]) ?>" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
                                 <?php if ($canEdit): ?><a href="<?= route('kendaraan', 'edit', ['id' => $id]) ?>" class="btn btn-sm btn-outline-primary" title="Ubah"><i class="bi bi-pencil"></i></a><?php endif; ?>

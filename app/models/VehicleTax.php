@@ -160,7 +160,7 @@ class VehicleTax extends Model
     {
         $today = $today ?? date('Y-m-d');
         $rows = $this->db->fetchAll(
-            "SELECT n.id, n.vehicle_id, n.due_date, n.remind_date, v.plate_number, v.vehicle_type, v.brand, v.model_type
+            "SELECT n.id, n.vehicle_id, n.due_date, n.remind_date, v.plate_number, v.vehicle_type, v.brand, v.model_type, v.vehicle_name
                FROM vehicle_tax_notifications n JOIN vehicles v ON v.id = n.vehicle_id
               WHERE n.status IN ('aktif','terlambat') AND v.status <> 'tidak_aktif' AND v.tax_due_date = n.due_date AND n.remind_date <= :t
               ORDER BY n.due_date ASC, v.plate_number ASC",

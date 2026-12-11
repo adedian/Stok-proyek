@@ -96,6 +96,7 @@ $expectedQ = $pdo->prepare(
 
 $plan = [];
 $shortage = [];
+$manual = [];
 foreach ($groups as $g) {
     $grInfo->execute(['id' => $g['gr_id']]);
     $gr = $grInfo->fetch(PDO::FETCH_ASSOC);
@@ -108,6 +109,20 @@ foreach ($groups as $g) {
         $expected = (float) $expectedQ->fetchColumn();
     }
     $diff = round($g['net'] - $expected, 2);
+
+    // PENGAMAN (nama barang di inventory bisa BEDA dari nama di item penerimaan karena master
+    // barang pernah diganti nama -> pencocokan nama menghasilkan "expected 0" palsu). Pembalikan
+    // OTOMATIS hanya untuk penerimaan yang DIHAPUS, atau yang TIDAK punya satu pun item "sudah
+    // masuk stok" (jelas hasil edit). Penerimaan yang sebagian itemnya sudah masuk stok hanya
+    // dilaporkan -- cek manual.
+    if ($diff > 0.005 && $gr['deleted_at'] === null) {
+        $postedAny = $pdo->prepare("SELECT COUNT(*) FROM goods_receipt_items WHERE goods_receipt_id = :gr AND stock_posted_at IS NOT NULL");
+        $postedAny->execute(['gr' => $g['gr_id']]);
+        if ((int) $postedAny->fetchColumn() > 0) {
+            $manual[] = $g + ['receipt_number' => $gr['receipt_number'], 'expected' => $expected, 'excess' => $diff];
+            continue;
+        }
+    }
     if ($diff > 0.005) {
         // Balik dari bucket dengan stok bersih terbesar dulu.
         usort($g['buckets'], fn($a, $b) => (float) $b['net'] <=> (float) $a['net']);
@@ -131,6 +146,10 @@ foreach ($plan as $p) {
         rtrim(rtrim(number_format($p['expected'], 2, '.', ''), '0'), '.') ?: '0',
         rtrim(rtrim(number_format($p['excess'], 2, '.', ''), '0'), '.'), $p['unit']
     );
+}
+foreach ($manual as $m) {
+    echo sprintf("CEK MANUAL | %s | %s: stok tercatat %s vs item masuk stok %s (nama barang mungkin beda) -- TIDAK diubah\n",
+        $m['receipt_number'], $m['item_name'], $m['net'], $m['expected']);
 }
 foreach ($shortage as $s) {
     echo sprintf("INFO kurang | %s | %s: tercatat %s, seharusnya %s (tidak diubah)\n",

@@ -180,11 +180,55 @@ class Inventory extends Model
             return;
         }
 
-        $existing = $this->findByItemProject($itemName, $unit, $projectId, $stockScope, $warehouseId);
+        $existing = $this->findReceiptBucket($itemName, $unit, $projectId, $stockScope, $warehouseId, $referenceType, $referenceId);
         if (!$existing) {
             return;
         }
         $this->reverseStockById((int) $existing['id'], $qty, $referenceType, $referenceId, $userId, $notes);
+    }
+
+    /**
+     * Bucket inventory tempat stok sebuah penerimaan barang (atau Kas stok) BENAR-BENAR tercatat.
+     *
+     * Untuk referensi goods_receipt / goods_receipt_validation / kas, bucket dicari dari kartu stok
+     * penerimaan itu sendiri (baris 'in' dengan reference_id = id penerimaan) -- bukan dari gudang
+     * yang tertulis di penerimaan. Alasannya: stok bisa dipindah gudang SETELAH masuk (mis. migrasi
+     * Stok Lampu -> Kantor HME 2026-12-10), sehingga pencarian per gudang penerimaan tidak menemukan
+     * bucket-nya; akibatnya edit/hapus penerimaan tidak membalik stok (stok tertinggal padahal item
+     * kembali "Menunggu Validasi" -> divalidasi ulang = stok ganda). Tidak ketemu lewat kartu stok
+     * -> jatuh ke pencarian biasa (item + satuan + project + scope + gudang).
+     */
+    public function findReceiptBucket(
+        string $itemName,
+        string $unit,
+        ?int $projectId,
+        string $stockScope,
+        ?int $warehouseId,
+        string $referenceType,
+        int $referenceId
+    ) {
+        if ($referenceId > 0 && in_array($referenceType, ['goods_receipt', 'goods_receipt_validation', 'kas'], true)) {
+            // Penerimaan: kedua tipe referensi menunjuk goods_receipts.id; Kas: cash_transactions.id.
+            $types = $referenceType === 'kas' ? ['kas'] : ['goods_receipt', 'goods_receipt_validation'];
+            $typeIn = "'" . implode("','", $types) . "'";
+            $sql = "SELECT inv.* FROM stock_transactions st
+                      JOIN inventory inv ON inv.id = st.inventory_id AND inv.deleted_at IS NULL
+                     WHERE st.reference_type IN ({$typeIn})
+                       AND st.reference_id = :rid AND st.transaction_type = 'in'
+                       AND inv.item_name = :n AND inv.unit = :u AND inv.stock_scope = :s";
+            $params = ['rid' => $referenceId, 'n' => $itemName, 'u' => $unit, 's' => $stockScope];
+            if ($projectId === null) {
+                $sql .= " AND inv.project_id IS NULL";
+            } else {
+                $sql .= " AND inv.project_id = :p";
+                $params['p'] = $projectId;
+            }
+            $row = $this->db->fetchOne($sql . " ORDER BY st.id DESC LIMIT 1", $params);
+            if ($row) {
+                return $row;
+            }
+        }
+        return $this->findByItemProject($itemName, $unit, $projectId, $stockScope, $warehouseId);
     }
 
     /**
@@ -263,10 +307,12 @@ class Inventory extends Model
         if ($qty <= 0 || $fromProjectId === $toProjectId) {
             return;
         }
-        $existing = $this->findByItemProject($itemName, $unit, $fromProjectId, $stockScope, $warehouseId);
+        $existing = $this->findReceiptBucket($itemName, $unit, $fromProjectId, $stockScope, $warehouseId, $referenceType, $referenceId);
         if (!$existing) {
             return;
         }
+        // Stok dipindah ke project baru di GUDANG TEMPAT STOKNYA berada (bisa beda dari gudang penerimaan).
+        $warehouseId = (int) $existing['warehouse_id'];
         $this->reverseCredit($itemName, $unit, $fromProjectId, $qty, $referenceType, $referenceId, $userId, $stockScope, $notes, $warehouseId);
         $this->creditStock(
             $itemName,

@@ -1079,6 +1079,7 @@ class Inventory extends Model
                 'item_name'         => $row['item_name'],
                 'unit'              => $row['unit'],
                 'project_name'      => $row['project_name'],
+                'warehouse_id'      => $row['warehouse_id'] ?? null,
                 'warehouse_name'    => $row['warehouse_name'] ?? null,
                 'lines'             => $lines,
                 'saldo_awal'        => (float) $row['saldo_awal'],
@@ -1092,19 +1093,129 @@ class Inventory extends Model
             ];
         }
 
-        // Urutan blok: nama barang (A-Z) -> gudang -> TANGGAL TRANSAKSI PERTAMA (lama ke baru)
-        // -> project. Satu barang bisa punya beberapa blok (satu per project/gudang, label
-        // sama); tanpa urutan tanggal ini blok Nov-Des bisa tampil sebelum blok Okt
-        // (urutan SQL hanya per nama barang). Baris di dalam blok sudah urut tanggal.
-        // usort PHP 8 stabil, jadi urutan lain yang sudah sama tidak berubah.
+        $groups = $this->mergeStockDetailGroups($groups);
+
+        // Urutan kelompok: nama barang (A-Z) -> gudang. Barang yang sama (nama+satuan+gudang)
+        // SUDAH digabung jadi satu kelompok di atas, apa pun project/scope-nya.
         usort($groups, function (array $a, array $b): int {
             return strcasecmp((string) $a['item_name'], (string) $b['item_name'])
-                ?: strcasecmp((string) ($a['warehouse_name'] ?? ''), (string) ($b['warehouse_name'] ?? ''))
-                ?: strcmp((string) ($a['lines'][0]['transaction_date'] ?? ''), (string) ($b['lines'][0]['transaction_date'] ?? ''))
-                ?: strcasecmp((string) ($a['project_name'] ?? ''), (string) ($b['project_name'] ?? ''));
+                ?: strcasecmp((string) $a['unit'], (string) $b['unit'])
+                ?: strcasecmp((string) ($a['warehouse_name'] ?? ''), (string) ($b['warehouse_name'] ?? ''));
         });
 
         return $groups;
+    }
+
+    /**
+     * Gabungkan blok Cetak Detail yang barangnya SAMA (nama + satuan + gudang) jadi SATU kelompok.
+     * Stok tersimpan per baris inventori (barang x project x scope x gudang), tapi label cetak
+     * hanya "Nama [Gudang]" -- tanpa penggabungan, satu barang tampil sebagai beberapa blok
+     * identik dengan saldo yang melompat.
+     *
+     * Dalam kelompok gabungan: transaksi diurutkan menurut tanggal (naik), Saldo Awal = jumlah
+     * saldo awal tiap blok, lalu saldo per baris dihitung BERJALAN (awal + masuk - keluar) sehingga
+     * rantai saldo mulus. Total In/Out/Saldo Akhir kelompok = jumlah blok anggota (tetap sama dgn
+     * jumlah baris Cetak Rekap).
+     */
+    private function mergeStockDetailGroups(array $groups): array
+    {
+        $buckets = [];
+        foreach ($groups as $g) {
+            $key = mb_strtolower((string) $g['item_name']) . '|' . mb_strtolower((string) $g['unit']) . '|' . (string) ($g['warehouse_id'] ?? '');
+            $buckets[$key][] = $g;
+        }
+
+        $sumNullable = static function (array $members, string $field): ?float {
+            $sum = null;
+            foreach ($members as $m) {
+                if (($m[$field] ?? null) !== null) {
+                    $sum = ($sum ?? 0.0) + (float) $m[$field];
+                }
+            }
+            return $sum;
+        };
+
+        $merged = [];
+        foreach ($buckets as $members) {
+            if (count($members) === 1) {
+                $merged[] = $members[0];
+                continue;
+            }
+
+            $first = $members[0];
+            $lines = [];
+            foreach ($members as $mi => $m) {
+                foreach ($m['lines'] as $li => $line) {
+                    $lines[] = ['k' => [(string) $line['transaction_date'], $mi, $li], 'l' => $line];
+                }
+            }
+            usort($lines, fn(array $a, array $b): int => $a['k'] <=> $b['k']);
+
+            $run = 0.0;
+            foreach ($members as $m) {
+                $run += (float) $m['saldo_awal'];
+            }
+            $saldoAwal = $run;
+            $outLines = [];
+            foreach ($lines as $x) {
+                $line = $x['l'];
+                $line['saldo_awal']  = $run;
+                $run                 = $run + (float) $line['in_qty'] - (float) $line['out_qty'];
+                $line['saldo_akhir'] = $run;
+                $price = $line['saldo_akhir_price'] ?? null;
+                $line['saldo_akhir_value'] = $price !== null ? $run * (float) $price : null;
+                $outLines[] = $line;
+            }
+
+            $saldoAkhir = 0.0;
+            $inTotal = 0.0;
+            $outTotal = 0.0;
+            $lastPrice = null;
+            $projects = [];
+            foreach ($members as $m) {
+                $saldoAkhir += (float) $m['saldo_akhir'];
+                $inTotal    += (float) $m['in_qty_total'];
+                $outTotal   += (float) $m['out_qty_total'];
+                if ($m['saldo_akhir_price'] !== null) {
+                    $lastPrice = (float) $m['saldo_akhir_price'];
+                }
+                $pn = trim((string) ($m['project_name'] ?? ''));
+                if ($pn !== '' && !in_array($pn, $projects, true)) {
+                    $projects[] = $pn;
+                }
+            }
+            $akhirValue = $sumNullable($members, 'saldo_akhir_value');
+            $akhirPrice = ($akhirValue !== null && abs($saldoAkhir) > 0.0000001)
+                ? $akhirValue / $saldoAkhir
+                : $lastPrice;
+
+            $code = $first['item_code'];
+            foreach ($members as $m) {
+                if (($m['item_code'] ?? '') !== '') {
+                    $code = $m['item_code'];
+                    break;
+                }
+            }
+
+            $merged[] = [
+                'item_code'         => $code,
+                'item_name'         => $first['item_name'],
+                'unit'              => $first['unit'],
+                'project_name'      => implode(', ', $projects),
+                'warehouse_id'      => $first['warehouse_id'] ?? null,
+                'warehouse_name'    => $first['warehouse_name'] ?? null,
+                'lines'             => $outLines,
+                'saldo_awal'        => $saldoAwal,
+                'in_qty_total'      => $inTotal,
+                'in_total_value'    => $sumNullable($members, 'in_total_value'),
+                'out_qty_total'     => $outTotal,
+                'out_total_value'   => $sumNullable($members, 'out_total_value'),
+                'saldo_akhir'       => $saldoAkhir,
+                'saldo_akhir_price' => $akhirPrice,
+                'saldo_akhir_value' => $akhirValue,
+            ];
+        }
+        return $merged;
     }
 
     /**

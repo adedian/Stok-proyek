@@ -695,33 +695,26 @@ function stockReportItemLabel(array $row): string
 }
 
 /**
- * Urutan baris Cetak Detail Laporan Stok (PDF + Excel) -- KRONOLOGIS dari atas ke bawah:
- * semua transaksi semua barang diurutkan menurut TANGGAL (lama -> baru), bukan dikelompokkan
- * per barang. Tanggal yang sama: nama barang -> gudang -> project -> urutan asli (tanggal+id),
- * jadi rantai saldo awal/akhir satu barang tetap berurutan. Baris "Saldo Akhir" tiap barang
- * ($line === null) diletakkan tepat setelah transaksi TERAKHIR barang itu.
+ * Urutan baris Cetak Detail Laporan Stok (PDF + Excel): per KELOMPOK barang (satu barang = satu
+ * kelompok, sudah digabung di Inventory::stockDetailReport()), transaksi di dalam kelompok urut
+ * tanggal (lama -> baru), lalu baris "Saldo Akhir" barang itu ($line === null) di akhir kelompok.
  *
  * @param array $groups keluaran Inventory::stockDetailReport()
  * @return array daftar [$group, $line|null]
  */
 function stockDetailSequence(array $groups): array
 {
-    $items = [];
-    foreach ($groups as $gi => $g) {
-        $name = strtolower((string) $g['item_name']);
-        $wh   = strtolower((string) ($g['warehouse_name'] ?? ''));
-        $prj  = strtolower((string) ($g['project_name'] ?? ''));
-        $lastDay = '';
-        foreach ($g['lines'] as $li => $line) {
-            $lastDay = substr((string) $line['transaction_date'], 0, 10);
-            $items[] = [[$lastDay, $name, $wh, $prj, $gi, $li], $g, $line];
+    $out = [];
+    foreach ($groups as $g) {
+        if (empty($g['lines'])) {
+            continue;
         }
-        if ($lastDay !== '') {
-            $items[] = [[$lastDay, $name, $wh, $prj, $gi, PHP_INT_MAX], $g, null];
+        foreach ($g['lines'] as $line) {
+            $out[] = [$g, $line];
         }
+        $out[] = [$g, null];
     }
-    usort($items, fn(array $a, array $b): int => $a[0] <=> $b[0]);
-    return array_map(fn(array $it): array => [$it[1], $it[2]], $items);
+    return $out;
 }
 
 function stockTypeLabels(): array

@@ -40,6 +40,13 @@ function appMenus(): array
         ['label' => 'Tanda Terima', 'module' => 'collection_receipt', 'icon' => 'bi-journal-check', 'roles' => permissionRoles('collection_receipt', 'view'), 'active' => true, 'group' => 'Transaksi'],
         ['label' => 'Form', 'module' => 'form', 'icon' => 'bi-journal-text', 'roles' => permissionRoles('form', 'view'), 'active' => true, 'group' => 'Transaksi'],
         ['label' => 'Pembelian Offline', 'module' => 'offline_purchase', 'icon' => 'bi-shop', 'roles' => permissionRoles('offline_purchase', 'view'), 'active' => true, 'group' => 'Transaksi'],
+        // Kendaraan: SATU menu utama (induk, bisa dibuka-tutup) dengan 5 submenu; tiap submenu = modul izin sendiri.
+        // 'group' dipakai breadcrumb ("Kendaraan / Data Kendaraan"); 'parent' = nama induk di sidebar (lihat menuParents()).
+        ['label' => 'Data Kendaraan', 'module' => 'kendaraan', 'icon' => 'bi-car-front', 'roles' => permissionRoles('kendaraan', 'view'), 'active' => true, 'group' => 'Kendaraan', 'parent' => 'Kendaraan'],
+        ['label' => 'Peminjaman Kendaraan', 'module' => 'kendaraan_pinjam', 'icon' => 'bi-key', 'roles' => permissionRoles('kendaraan_pinjam', 'view'), 'active' => true, 'group' => 'Kendaraan', 'parent' => 'Kendaraan'],
+        ['label' => 'Servis Kendaraan', 'module' => 'kendaraan_servis', 'icon' => 'bi-tools', 'roles' => permissionRoles('kendaraan_servis', 'view'), 'active' => true, 'group' => 'Kendaraan', 'parent' => 'Kendaraan'],
+        ['label' => 'Perpanjangan Surat/Pajak', 'module' => 'kendaraan_pajak', 'icon' => 'bi-file-earmark-check', 'roles' => permissionRoles('kendaraan_pajak', 'view'), 'active' => true, 'group' => 'Kendaraan', 'parent' => 'Kendaraan'],
+        ['label' => 'Riwayat Aktivitas', 'module' => 'kendaraan_riwayat', 'icon' => 'bi-clock-history', 'roles' => permissionRoles('kendaraan_riwayat', 'view'), 'active' => true, 'group' => 'Kendaraan', 'parent' => 'Kendaraan'],
         ['label' => 'Laporan', 'module' => 'report', 'icon' => 'bi-bar-chart-line', 'roles' => permissionRoles('report', 'view'), 'active' => true, 'group' => 'Laporan & Administrasi'],
         // Rekap PPN: register faktur pajak PPN Masukan + PPN Keluaran (satu menu, 2 tab + ringkasan setoran per masa).
         ['label' => 'Rekap PPN', 'module' => 'rekap_ppn', 'icon' => 'bi-percent', 'roles' => permissionRoles('rekap_ppn', 'view'), 'active' => true, 'group' => 'Laporan & Administrasi'],
@@ -47,6 +54,18 @@ function appMenus(): array
         ['label' => 'Master Data', 'module' => 'master_data', 'icon' => 'bi-database', 'roles' => permissionRoles('master_data', 'view'), 'active' => true, 'group' => 'Laporan & Administrasi'],
         ['label' => 'Tempat Sampah', 'module' => 'trash', 'icon' => 'bi-trash3', 'roles' => permissionRoles('trash', 'view'), 'active' => true, 'group' => 'Laporan & Administrasi'],
         ['label' => 'Pengaturan Sistem', 'module' => 'settings', 'icon' => 'bi-gear', 'roles' => permissionRoles('settings', 'view'), 'active' => true, 'group' => 'Laporan & Administrasi'],
+    ];
+}
+
+/**
+ * Menu induk sidebar: satu menu utama yang bila ditekan membuka/menutup submenu.
+ * Key = nilai 'parent' pada appMenus(). Induk tampil hanya bila minimal satu submenu
+ * boleh dilihat user (can(modul, 'view')).
+ */
+function menuParents(): array
+{
+    return [
+        'Kendaraan' => ['icon' => 'bi-car-front-fill'],
     ];
 }
 

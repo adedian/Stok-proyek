@@ -211,6 +211,11 @@ class ReportController extends Controller
             $out[] = ['key' => 'pengajuanBudget', 'label' => 'Pengajuan Budget', 'icon' => 'bi-file-earmark-bar-graph', 'url' => route('pengajuan_budget_report')];
         }
 
+        // Laporan Kendaraan: izin modul terpisah (kendaraan_laporan) -- rekap Data Kendaraan, Peminjaman, Servis, Perpanjangan.
+        if (can('kendaraan_laporan', 'view')) {
+            $out[] = ['key' => 'kendaraan', 'label' => 'Kendaraan', 'icon' => 'bi-car-front', 'url' => route('kendaraan_laporan')];
+        }
+
         if (can('period_lock', 'view')) {
             $out[] = ['key' => 'periodLock', 'label' => 'Tutup Bulan', 'icon' => 'bi-lock', 'url' => route('period_lock')];
         }

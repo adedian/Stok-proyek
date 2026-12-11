@@ -62,6 +62,12 @@ class Router
         'master_bank'        => 'MasterBankController',
         'master_rekening'    => 'MasterRekeningController',
         'master_rekening_tujuan' => 'MasterRekeningTujuanController',
+        'kendaraan'          => 'KendaraanController',
+        'kendaraan_pinjam'   => 'KendaraanPinjamController',
+        'kendaraan_servis'   => 'KendaraanServisController',
+        'kendaraan_pajak'    => 'KendaraanPajakController',
+        'kendaraan_riwayat'  => 'KendaraanRiwayatController',
+        'kendaraan_laporan'  => 'KendaraanLaporanController',
     ];
 
     public function dispatch(): void

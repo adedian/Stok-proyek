@@ -559,6 +559,46 @@ return [
         'quick_add' => [ROLE_SUPER_ADMIN],
     ],
 
+    // ===== KENDARAAN (modul baru, 2026-12-12) =====
+    // 5 submenu = 5 modul izin supaya tiap halaman bisa dibuka/ditutup sendiri lewat Pengaturan Sistem > Hak Akses.
+    // Default: Super Admin semua; Accounting lihat/tambah/ubah (tak pernah hapus); Direktur otomatis hanya-baca.
+    // Role lain TIDAK punya akses sampai diberikan lewat Hak Akses (migrasi 2026_12_12_b menanam baris role_permissions).
+    //   kendaraan        : Data Kendaraan (master). 'delete' = Nonaktifkan kendaraan (histori tak pernah dihapus).
+    //   kendaraan_pinjam : Peminjaman + checklist serah terima. 'return' = catat pengembalian.
+    //   kendaraan_servis : Servis (+ foto bukti). 'delete' = hapus lunak (masuk Tempat Sampah-style, histori terjaga).
+    //   kendaraan_pajak  : Perpanjangan Surat/Pajak (riwayat hanya bertambah).
+    //   kendaraan_riwayat: Riwayat Aktivitas gabungan.
+    //   kendaraan_laporan: Laporan Kendaraan (menu Laporan): rekap 4 menu. 'export' = Excel/PDF. Hanya-baca.
+    'kendaraan' => [
+        'view'   => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'create' => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'edit'   => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'delete' => [ROLE_SUPER_ADMIN],
+    ],
+    'kendaraan_pinjam' => [
+        'view'   => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'create' => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'return' => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'print'  => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+    ],
+    'kendaraan_servis' => [
+        'view'   => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'create' => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'edit'   => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'delete' => [ROLE_SUPER_ADMIN],
+    ],
+    'kendaraan_pajak' => [
+        'view'   => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'create' => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+    ],
+    'kendaraan_riwayat' => [
+        'view'   => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+    ],
+    'kendaraan_laporan' => [
+        'view'   => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+        'export' => [ROLE_SUPER_ADMIN, ROLE_ACCOUNTING],
+    ],
+
     // Tempat Sampah -- administratif lintas modul, khusus Super Admin.
     'trash' => [
         'view'         => [ROLE_SUPER_ADMIN],

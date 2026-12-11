@@ -129,7 +129,40 @@
     opacity: .55;
 }
 
+/* ---- Menu induk + submenu (mis. Kendaraan) ---- */
+.sidebar .sidebar-parent-toggle .sidebar-chevron {
+    margin-left: auto;
+    width: auto;
+    font-size: .72rem;
+    transition: transform var(--transition-fast, .15s ease);
+}
+
+.sidebar .sidebar-parent-toggle:not(.collapsed) .sidebar-chevron {
+    transform: rotate(180deg);
+}
+
+.sidebar .sidebar-submenu {
+    margin: .2rem 0 .3rem .7rem;
+    padding-left: .3rem;
+    border-left: 2px solid rgba(15, 23, 42, .08);
+}
+
+.sidebar .sidebar-submenu .nav-link {
+    font-size: .84rem;
+    padding: .42rem .5rem;
+}
+
 /* ---- Mode collapsed (desktop, icon-only) ---- */
+.sidebar-collapsed .sidebar .sidebar-chevron {
+    display: none;
+}
+
+.sidebar-collapsed .sidebar .sidebar-submenu {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+}
+
 .sidebar-collapsed .sidebar {
     width: var(--sidebar-width-collapsed);
     min-width: var(--sidebar-width-collapsed);

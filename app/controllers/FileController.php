@@ -81,13 +81,30 @@ class FileController extends Controller
                     $this->deny(403);
                 }
             }
+        } elseif ($folder === 'kendaraan') {
+            // Lampiran modul Kendaraan (foto kendaraan/kondisi/servis, bukti bayar pajak, dokumen, tanda tangan digital):
+            // boleh dibuka oleh akun yang berhak melihat SALAH SATU halaman modul Kendaraan. Berkas tak dikenal DB -> 404.
+            $allowed = false;
+            foreach (['kendaraan', 'kendaraan_pinjam', 'kendaraan_servis', 'kendaraan_pajak', 'kendaraan_riwayat'] as $kmod) {
+                if (can($kmod, 'view')) {
+                    $allowed = true;
+                    break;
+                }
+            }
+            if (!$allowed) {
+                $this->deny(403);
+            }
+            require_once ROOT_PATH . '/app/models/Vehicle.php';
+            if (!(new Vehicle())->fileIsKnown($rel)) {
+                $this->deny(404);
+            }
         } elseif (!isset(self::GATED[$folder])) {
             // Folder publik tidak seharusnya lewat sini -- arahkan balik ke URL langsung.
             header('Location: ' . BASE_URL . '/' . $rel);
             exit;
         }
 
-        if ($folder !== 'request_budget' && $folder !== 'reimbursement' && !can(self::GATED[$folder], 'view')) {
+        if (!in_array($folder, ['request_budget', 'reimbursement', 'kendaraan'], true) && !can(self::GATED[$folder], 'view')) {
             $this->deny(403);
         }
 

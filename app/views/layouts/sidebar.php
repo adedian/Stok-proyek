@@ -19,6 +19,7 @@ $menus = appMenus();
         </a>
         <ul class="nav nav-pills flex-column gap-1">
             <?php $lastGroup = null; ?>
+            <?php $parents = menuParents(); $renderedParents = []; ?>
             <?php foreach ($menus as $menu): ?>
                 <?php
                     // can() = matrix role yang bisa diedit admin + override per-user.
@@ -26,7 +27,48 @@ $menus = appMenus();
                         continue; // sembunyikan menu yang usernya tidak berhak buka
                     }
                     $isCurrent = $currentModule === $menu['module'];
+                    $parentKey = $menu['parent'] ?? null;
                 ?>
+                <?php if ($parentKey !== null && isset($parents[$parentKey])): ?>
+                    <?php
+                        // Menu utama (induk) + submenu: dirender SEKALI saat submenu pertama yang boleh dilihat ketemu.
+                        if (isset($renderedParents[$parentKey])) {
+                            continue;
+                        }
+                        $renderedParents[$parentKey] = true;
+                        $children = array_values(array_filter($menus, static function ($m) use ($parentKey) {
+                            return ($m['parent'] ?? null) === $parentKey && !empty($m['active']) && can($m['module'], 'view');
+                        }));
+                        $childOpen = false;
+                        foreach ($children as $c) {
+                            if ($c['module'] === $currentModule) { $childOpen = true; }
+                        }
+                        $collapseId = 'submenu-' . preg_replace('/[^a-z0-9]+/i', '-', strtolower($parentKey));
+                    ?>
+                    <li class="nav-item sidebar-parent">
+                        <a href="#<?= e($collapseId) ?>" role="button"
+                           class="nav-link text-dark sidebar-parent-toggle <?= $childOpen ? '' : 'collapsed' ?>"
+                           data-bs-toggle="collapse" aria-expanded="<?= $childOpen ? 'true' : 'false' ?>"
+                           aria-controls="<?= e($collapseId) ?>" title="<?= e($parentKey) ?>">
+                            <i class="bi <?= e($parents[$parentKey]['icon']) ?>"></i> <span class="menu-label"><?= e($parentKey) ?></span>
+                            <i class="bi bi-chevron-down sidebar-chevron menu-label"></i>
+                        </a>
+                        <div class="collapse <?= $childOpen ? 'show' : '' ?>" id="<?= e($collapseId) ?>">
+                            <ul class="nav flex-column gap-1 sidebar-submenu">
+                                <?php foreach ($children as $child): ?>
+                                    <li class="nav-item">
+                                        <a href="<?= BASE_URL ?>/<?= e($child['module']) ?>"
+                                           class="nav-link <?= $currentModule === $child['module'] ? 'active' : 'text-dark' ?>"
+                                           title="<?= e($child['label']) ?>">
+                                            <i class="bi <?= e($child['icon']) ?>"></i> <span class="menu-label"><?= e($child['label']) ?></span>
+                                        </a>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    </li>
+                    <?php continue; ?>
+                <?php endif; ?>
                 <?php if ($menu['group'] !== $lastGroup): ?>
                     <?php $lastGroup = $menu['group']; ?>
                     <?php if ($lastGroup !== null): ?>

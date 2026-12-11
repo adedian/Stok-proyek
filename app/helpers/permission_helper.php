@@ -101,6 +101,8 @@ function permissionLabelMaps(): array
             'information' => 'Pusat Informasi', 'request_budget' => 'Request Budget', 'request_budget_report' => 'Laporan Request Budget', 'request_po' => 'Request PO',
             'pengajuan_budget' => 'Pengajuan Budget (Form)', 'pengajuan_budget_report' => 'Laporan Pengajuan Budget', 'master_rekening_tujuan' => 'Master Rekening Tujuan',
             'reimbursement' => 'Reimbursement', 'pengajuan_fee' => 'Pengajuan Fee', 'rekap_ppn' => 'Rekap PPN',
+            'kendaraan' => 'Kendaraan - Data Kendaraan', 'kendaraan_pinjam' => 'Kendaraan - Peminjaman', 'kendaraan_servis' => 'Kendaraan - Servis',
+            'kendaraan_pajak' => 'Kendaraan - Perpanjangan Surat/Pajak', 'kendaraan_riwayat' => 'Kendaraan - Riwayat Aktivitas', 'kendaraan_laporan' => 'Kendaraan - Laporan',
         ],
         'actions' => [
             'view' => 'Lihat', 'create' => 'Tambah', 'edit' => 'Ubah', 'delete' => 'Hapus',
@@ -113,7 +115,7 @@ function permissionLabelMaps(): array
             'view_all' => 'Lihat Semua Project / Pengajuan', 'view_all_purchase' => 'Lihat Semua Kas Purchase', 'print' => 'Cetak', 'admin_delete' => 'Hapus Administratif',
             'realize' => 'Tandai Direalisasikan', 'edit_saldo' => 'Edit Saldo Bank Manual',
             'review' => 'Periksa (Setujui/Tolak)', 'check' => 'Periksa (Pengajuan Fee)',
-            'receive_any' => 'Terima Barang dari Semua PO', 'receive_transfer' => 'Terima Mutasi Antar Gudang', 'cancel' => 'Batalkan', 'process' => 'Proses Pemenuhan (Stok/Invoice/Surat Jalan)', 'reverse' => 'Koreksi Pemenuhan',
+            'return' => 'Catat Pengembalian', 'receive_any' => 'Terima Barang dari Semua PO', 'receive_transfer' => 'Terima Mutasi Antar Gudang', 'cancel' => 'Batalkan', 'process' => 'Proses Pemenuhan (Stok/Invoice/Surat Jalan)', 'reverse' => 'Koreksi Pemenuhan',
         ],
     ];
 }

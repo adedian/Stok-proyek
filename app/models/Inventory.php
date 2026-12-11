@@ -1092,6 +1092,18 @@ class Inventory extends Model
             ];
         }
 
+        // Urutan blok: nama barang (A-Z) -> gudang -> TANGGAL TRANSAKSI PERTAMA (lama ke baru)
+        // -> project. Satu barang bisa punya beberapa blok (satu per project/gudang, label
+        // sama); tanpa urutan tanggal ini blok Nov-Des bisa tampil sebelum blok Okt
+        // (urutan SQL hanya per nama barang). Baris di dalam blok sudah urut tanggal.
+        // usort PHP 8 stabil, jadi urutan lain yang sudah sama tidak berubah.
+        usort($groups, function (array $a, array $b): int {
+            return strcasecmp((string) $a['item_name'], (string) $b['item_name'])
+                ?: strcasecmp((string) ($a['warehouse_name'] ?? ''), (string) ($b['warehouse_name'] ?? ''))
+                ?: strcmp((string) ($a['lines'][0]['transaction_date'] ?? ''), (string) ($b['lines'][0]['transaction_date'] ?? ''))
+                ?: strcasecmp((string) ($a['project_name'] ?? ''), (string) ($b['project_name'] ?? ''));
+        });
+
         return $groups;
     }
 

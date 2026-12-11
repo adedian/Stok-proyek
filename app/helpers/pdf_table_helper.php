@@ -478,11 +478,13 @@ function fastPdfStockDetail(array $groups, string $dateFrom, string $dateTo, boo
 
     $perGroup = $showPrice ? 4 : 2;
     $akhirC = 4 + 3 * $perGroup;           // kolom pertama grup Saldo Akhir
-    foreach ($groups as $g) {
+    // Urutan KRONOLOGIS (tanggal naik dari atas ke bawah); "Saldo Akhir" barang ($line === null)
+    // jatuh tepat setelah transaksi terakhir barang itu -- lihat stockDetailSequence().
+    foreach (stockDetailSequence($groups) as [$g, $line]) {
         $unit = (string) $g['unit'];
         $code = ($g['item_code'] ?? '') !== '' ? (string) $g['item_code'] : '-';
         $label = stockReportItemLabel($g);
-        foreach ($g['lines'] as $line) {
+        if ($line !== null) {
             $hasIn = (float) $line['in_qty'] > 0;
             $hasOut = (float) $line['out_qty'] > 0;
             $priced = $line['line_price'] !== null;
@@ -522,11 +524,12 @@ function fastPdfStockDetail(array $groups, string $dateFrom, string $dateTo, boo
                 $cells[] = ['c' => $akhirC + 3, 't' => pdfFmtMoney($line['saldo_akhir_value']), 'align' => 'r'];
             }
             $p->row($cells);
+            continue;
         }
 
         // Baris ringkasan "Saldo Akhir" per barang
         $sum = [
-            ['c' => 0, 's' => $akhirC, 't' => 'Saldo Akhir', 'align' => 'r', 'bold' => true],
+            ['c' => 0, 's' => $akhirC, 't' => 'Saldo Akhir - ' . $label, 'align' => 'r', 'bold' => true],
             ['c' => $akhirC, 't' => pdfFmtQty($g['saldo_akhir']), 'align' => 'r', 'bold' => true],
             ['c' => $akhirC + 1, 't' => $unit, 'bold' => true],
         ];

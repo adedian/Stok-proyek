@@ -427,7 +427,10 @@ function streamStockDetailExcel(array $groups, string $companyName, string $peri
         $grandIn    += (float) ($g['in_total_value'] ?? 0);
         $grandOut   += (float) ($g['out_total_value'] ?? 0);
         $grandAkhir += (float) ($g['saldo_akhir_value'] ?? 0);
-        foreach ($g['lines'] as $line) {
+    }
+    // Urutan KRONOLOGIS seperti PDF; "Saldo Akhir" barang ($line === null) setelah transaksi terakhirnya.
+    foreach (stockDetailSequence($groups) as [$g, $line]) {
+        if ($line !== null) {
             $hasIn  = (float) $line['in_qty'] > 0;
             $hasOut = (float) $line['out_qty'] > 0;
             $priced = ($line['line_price'] ?? null) !== null;
@@ -464,6 +467,7 @@ function streamStockDetailExcel(array $groups, string $companyName, string $peri
                 _stockExcelMoney($sheet, $C['akhir_h_2'] . $row, $line['saldo_akhir_value']);
             }
             $row++;
+            continue;
         }
         // Baris ringkasan "Saldo Akhir" per barang
         $sheet->setCellValue('A' . $row, 'Saldo Akhir - ' . ($g['item_code'] ?: $g['item_name']));

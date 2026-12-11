@@ -694,6 +694,36 @@ function stockReportItemLabel(array $row): string
     return $wh !== '' ? $name . ' [' . $wh . ']' : $name;
 }
 
+/**
+ * Urutan baris Cetak Detail Laporan Stok (PDF + Excel) -- KRONOLOGIS dari atas ke bawah:
+ * semua transaksi semua barang diurutkan menurut TANGGAL (lama -> baru), bukan dikelompokkan
+ * per barang. Tanggal yang sama: nama barang -> gudang -> project -> urutan asli (tanggal+id),
+ * jadi rantai saldo awal/akhir satu barang tetap berurutan. Baris "Saldo Akhir" tiap barang
+ * ($line === null) diletakkan tepat setelah transaksi TERAKHIR barang itu.
+ *
+ * @param array $groups keluaran Inventory::stockDetailReport()
+ * @return array daftar [$group, $line|null]
+ */
+function stockDetailSequence(array $groups): array
+{
+    $items = [];
+    foreach ($groups as $gi => $g) {
+        $name = strtolower((string) $g['item_name']);
+        $wh   = strtolower((string) ($g['warehouse_name'] ?? ''));
+        $prj  = strtolower((string) ($g['project_name'] ?? ''));
+        $lastDay = '';
+        foreach ($g['lines'] as $li => $line) {
+            $lastDay = substr((string) $line['transaction_date'], 0, 10);
+            $items[] = [[$lastDay, $name, $wh, $prj, $gi, $li], $g, $line];
+        }
+        if ($lastDay !== '') {
+            $items[] = [[$lastDay, $name, $wh, $prj, $gi, PHP_INT_MAX], $g, null];
+        }
+    }
+    usort($items, fn(array $a, array $b): int => $a[0] <=> $b[0]);
+    return array_map(fn(array $it): array => [$it[1], $it[2]], $items);
+}
+
 function stockTypeLabels(): array
 {
     return [

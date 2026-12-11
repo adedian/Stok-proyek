@@ -1119,31 +1119,10 @@ class Inventory extends Model
      */
     private function mergeStockDetailGroups(array $groups): array
     {
-        // Kunci: nama (trim, tanpa beda huruf besar/kecil) + gudang. SATUAN KOSONG dianggap cocok
-        // dengan satuan apa pun (baris stok lama sering tanpa satuan: "-"); dua satuan BERBEDA yang
-        // sama-sama terisi tetap dipisah karena qty-nya tak bisa dijumlah.
-        $byNameWh = [];
-        foreach ($groups as $g) {
-            $nk = preg_replace('/\s+/u', ' ', mb_strtolower(trim((string) $g['item_name']))) . '|' . (string) ($g['warehouse_id'] ?? '');
-            $byNameWh[$nk][] = $g;
-        }
         $buckets = [];
-        foreach ($byNameWh as $nk => $list) {
-            $unitKeys = [];
-            foreach ($list as $g) {
-                $u = mb_strtolower(trim((string) $g['unit']));
-                if ($u !== '' && $u !== '-') {
-                    $unitKeys[$u] = true;
-                }
-            }
-            $firstUnit = $unitKeys ? array_key_first($unitKeys) : '';
-            foreach ($list as $g) {
-                $u = mb_strtolower(trim((string) $g['unit']));
-                if ($u === '' || $u === '-') {
-                    $u = $firstUnit;   // satuan kosong ikut kelompok satuan terisi pertama
-                }
-                $buckets[$nk . '|' . $u][] = $g;
-            }
+        foreach ($groups as $g) {
+            $key = mb_strtolower((string) $g['item_name']) . '|' . mb_strtolower((string) $g['unit']) . '|' . (string) ($g['warehouse_id'] ?? '');
+            $buckets[$key][] = $g;
         }
 
         $sumNullable = static function (array $members, string $field): ?float {
@@ -1211,20 +1190,17 @@ class Inventory extends Model
                 : $lastPrice;
 
             $code = $first['item_code'];
-            $unit = $first['unit'];
             foreach ($members as $m) {
-                if (($m['item_code'] ?? '') !== '' && ($code ?? '') === '') {
+                if (($m['item_code'] ?? '') !== '') {
                     $code = $m['item_code'];
-                }
-                if (in_array(trim((string) $unit), ['', '-'], true) && !in_array(trim((string) $m['unit']), ['', '-'], true)) {
-                    $unit = $m['unit'];
+                    break;
                 }
             }
 
             $merged[] = [
                 'item_code'         => $code,
                 'item_name'         => $first['item_name'],
-                'unit'              => $unit,
+                'unit'              => $first['unit'],
                 'project_name'      => implode(', ', $projects),
                 'warehouse_id'      => $first['warehouse_id'] ?? null,
                 'warehouse_name'    => $first['warehouse_name'] ?? null,

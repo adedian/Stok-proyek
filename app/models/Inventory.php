@@ -923,6 +923,11 @@ class Inventory extends Model
         if (($t['reference_type'] ?? '') === 'goods_receipt' && !empty($t['gr_number'])) {
             return $t['gr_number'];
         }
+        // Stok masuk hasil Validasi Barang Datang -> nomor LPB penerimaannya (bukan "-").
+        if (($t['reference_type'] ?? '') === 'goods_receipt_validation'
+            && ($t['transaction_type'] ?? '') === 'in' && !empty($t['gr_number'])) {
+            return $t['gr_number'];
+        }
         if (($t['reference_type'] ?? '') === 'stock_opname' && !empty($t['opname_number'])) {
             return $t['opname_number'];
         }
@@ -1057,7 +1062,7 @@ class Inventory extends Model
             $sql = "SELECT st.*, gr.receipt_number AS gr_number, so.opname_number AS opname_number,
                            ct.no_bukti AS kas_no_bukti
                     FROM stock_transactions st
-                    LEFT JOIN goods_receipts gr ON gr.id = st.reference_id AND st.reference_type = 'goods_receipt'
+                    LEFT JOIN goods_receipts gr ON gr.id = st.reference_id AND st.reference_type IN ('goods_receipt', 'goods_receipt_validation')
                     LEFT JOIN stock_opname so ON so.id = st.reference_id AND st.reference_type = 'stock_opname'
                     LEFT JOIN cash_transactions ct ON ct.id = st.reference_id AND st.reference_type = 'kas'
                     WHERE st.inventory_id IN ({$idPlaceholders})";

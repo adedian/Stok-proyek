@@ -126,6 +126,13 @@ class ValidationController extends Controller
                 ?? ($item['stock_type']
                     ?? (($item['stock_scope'] ?? 'proyek') === 'kantor' ? 'inventory_kantor' : 'stok_proyek'));
 
+            // Tanggal kartu stok = TANGGAL PENERIMAAN (bukan hari klik Validasi), supaya
+            // Laporan Stok, Laporan Penerimaan Barang & menu Validasi satu tanggal.
+            // Dulu date('Y-m-d') -> penerimaan 17 Nov yang divalidasi 30 Nov muncul
+            // "In" 30 Nov di Laporan Stok tapi tak ada di Laporan Penerimaan.
+            $receiptDate = (string) ($item['receipt_date'] ?? '');
+            $stockDate = preg_match('/^\d{4}-\d{2}-\d{2}/', $receiptDate) ? substr($receiptDate, 0, 10) : date('Y-m-d');
+
             $this->inventoryModel->creditStock(
                 $item['item_name'],
                 $item['unit'],
@@ -133,7 +140,7 @@ class ValidationController extends Controller
                 (float) $item['qty_received'],
                 'goods_receipt_validation',
                 (int) $item['goods_receipt_id'],
-                date('Y-m-d'),
+                $stockDate,
                 currentUserId(),
                 $item['stock_scope'],
                 $stockType,

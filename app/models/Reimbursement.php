@@ -93,12 +93,12 @@ class Reimbursement extends Model
     }
 
     /**
-     * Nilai baris "TOTAL KASBON - PENGELUARAN" pada Excel. Rumus Excel saat B S kosong = SUM(pengeluaran) (jadi sama dengan
-     * Total Pengeluaran); bila B S diisi = Kasbon - Total Pengeluaran (negatif = kurang bayar).
+     * Nilai baris "TOTAL KASBON - PENGELUARAN" = Kasbon - Total Pengeluaran (negatif = kurang bayar). B S kosong dihitung 0,
+     * jadi hasilnya negatif sebesar total pengeluaran (tampil dengan tanda "-" di depan).
      */
     public static function kasbonMinusExpense(float $total, float $kasbon): float
     {
-        return $kasbon > 0 ? round($kasbon - $total, 2) : round($total, 2);
+        return round(max(0.0, $kasbon) - $total, 2);
     }
 
     // ------------------------------------------------------------------

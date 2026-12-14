@@ -79,7 +79,7 @@ $actionForm = function (string $action, string $label, string $icon, string $btn
                 </tbody>
                 <tfoot class="table-light">
                     <tr class="fw-bold"><td colspan="4" class="text-end">TOTAL PENGELUARAN</td><td class="text-end"><?= e(formatRupiah($t['total'])) ?></td><td></td></tr>
-                    <tr><td colspan="4" class="text-end">TOTAL KASBON &minus; PENGELUARAN</td><td class="text-end"><?= e(formatRupiah($kbMinus)) ?></td><td></td></tr>
+                    <tr><td colspan="4" class="text-end">TOTAL KASBON &minus; PENGELUARAN</td><td class="text-end"><?= e(($kbMinus < 0 ? '-' : '') . formatRupiah(abs($kbMinus))) ?></td><td></td></tr>
                     <?php if ($t['kasbon'] > 0): ?>
                         <tr><td colspan="4" class="text-end"><?= $t['net'] > 0 ? 'Kurang bayar (diteruskan ke Pengajuan Budget)' : 'Sisa kasbon (tidak diteruskan)' ?></td><td class="text-end"><?= e(formatRupiah(abs($t['net']))) ?></td><td></td></tr>
                     <?php endif; ?>

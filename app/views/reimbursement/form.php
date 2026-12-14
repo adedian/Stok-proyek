@@ -203,8 +203,8 @@ $renderRow = function (array $it) use ($catSelect, $amtText) {
         const net = Math.round((kas - total) * 100) / 100; // TOTAL KASBON - PENGELUARAN
         document.getElementById('rbTotal').textContent = rp(total);
         document.getElementById('rbKas').textContent = rp(kas);
-        // Excel: baris ini = kasbon - pengeluaran; bila B S kosong nilainya = total pengeluaran (persis seperti Excel).
-        document.getElementById('rbNet').textContent = rp(kas > 0 ? net : total);
+        // Baris ini = kasbon - pengeluaran; B S kosong dihitung 0 sehingga hasilnya negatif (-total).
+        document.getElementById('rbNet').textContent = rp(net);
         const note = document.getElementById('rbNetNote');
         if (kas <= 0) { note.textContent = total > 0 ? 'Tanpa kasbon: ' + rp(total) + ' diteruskan ke Pengajuan Budget setelah disetujui.' : ''; }
         else if (total > kas) { note.textContent = 'Kurang bayar ' + rp(total - kas) + ' akan diteruskan ke Pengajuan Budget setelah disetujui.'; }

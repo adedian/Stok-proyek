@@ -163,12 +163,12 @@ $fqIn = fn($n) => rtrim(rtrim(number_format((float) $n, 2, ',', ''), '0'), ',') 
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label">Tanda Tangan</label>
-                    <select name="signature_id" class="form-select">
-                        <option value="">-- Tanpa Tanda Tangan Gambar --</option>
-                        <?php foreach ($signatures as $s): ?>
-                            <option value="<?= (int) $s['id'] ?>"><?= e($s['name']) ?> &middot; <?= e($s['position']) ?></option>
+                    <select name="signer" class="form-select">
+                        <?php foreach (($signerOptions ?? []) as $sk => $sl): ?>
+                            <option value="<?= e($sk) ?>"><?= e($sl) ?></option>
                         <?php endforeach; ?>
                     </select>
+                    <div class="form-text">Pilih penandatangan invoice: Purwati atau Ronny (nama + jabatan dicetak).</div>
                 </div>
                 <div class="col-12">
                     <label class="form-label">Catatan</label>

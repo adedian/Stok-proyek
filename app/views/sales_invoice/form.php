@@ -434,8 +434,13 @@ if (empty($terms)) {
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label">Tanda Tangan</label>
-                    <input type="text" class="form-control" value="Purwati" readonly>
-                    <div class="form-text">Semua Invoice Keluar ditandatangani oleh Purwati (nama + jabatan Finance, tanpa gambar tanda tangan).</div>
+                    <?php $curSigner = Signature::normalizeInvoiceSigner($invoice['signer'] ?? null); ?>
+                    <select name="signer" class="form-select">
+                        <?php foreach (($signerOptions ?? []) as $sk => $sl): ?>
+                            <option value="<?= e($sk) ?>" <?= $curSigner === $sk ? 'selected' : '' ?>><?= e($sl) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="form-text">Pilih penandatangan invoice: Purwati atau Ronny (nama + jabatan dicetak, tanpa gambar tanda tangan).</div>
                 </div>
                 <div class="col-12">
                     <label class="form-label">Catatan</label>

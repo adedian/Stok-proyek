@@ -571,6 +571,7 @@ class SalesOrderController extends Controller
             'items'      => $items,
             'projects'   => (new Project())->activeList(),
             'signatures' => (new Signature())->activeList(),
+            'signerOptions' => (new Signature())->invoiceSignerOptions(),
             // Preview nomor otomatis per Jenis Invoice & Jenis Dokumen (tidak menaikkan counter).
             'numberPreviews' => $this->invoiceNumberPreviews(),
         ]);
@@ -603,6 +604,7 @@ class SalesOrderController extends Controller
         $kind = (($_POST['document_kind'] ?? '') === 'proforma') ? 'proforma' : 'invoice';
         $projectId = !empty($_POST['project_id']) ? (int) $_POST['project_id'] : null;
         $signatureId = !empty($_POST['signature_id']) ? (int) $_POST['signature_id'] : null;
+        $signer = Signature::normalizeInvoiceSigner($_POST['signer'] ?? null);
         $taxNo = trim((string) ($_POST['tax_invoice_number'] ?? '')) ?: null;
         $notes = trim((string) ($_POST['notes'] ?? '')) ?: null;
 
@@ -751,6 +753,7 @@ class SalesOrderController extends Controller
                 'total_amount'       => $totals['total'],
                 'tax_invoice_number' => $taxNo,
                 'signature_id'       => $signatureId,
+                'signer'             => $signer,
                 'notes'              => $notes,
                 'created_by'         => (int) currentUserId(),
             ]);

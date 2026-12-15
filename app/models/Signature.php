@@ -50,26 +50,58 @@ class Signature extends Model
     }
 
     /**
-     * Penandatangan TETAP untuk Invoice Keluar: semua invoice ditandatangani Purwati
-     * (akun username 'purwati'), tidak lagi dipilih per invoice. Yang dicetak NAMA + jabatan
-     * "Finance" (tanpa gambar TTD); ruang TTD dibiarkan kosong untuk tanda tangan basah.
+     * Pilihan penandatangan Invoice Keluar: kunci => [username akun, jabatan yang dicetak].
+     * Hanya dua orang ini yang boleh dipilih di form (dropdown). Yang dicetak NAMA + jabatan
+     * (tanpa gambar TTD); ruang TTD dibiarkan kosong untuk tanda tangan basah.
+     */
+    public const INVOICE_SIGNERS = [
+        'purwati' => ['username' => 'purwati', 'position' => 'Finance'],
+        'ronny'   => ['username' => 'ronny',   'position' => 'Direktur'],
+    ];
+
+    /** Penandatangan bawaan (dan untuk invoice lama yang kolom signer-nya NULL). */
+    public const DEFAULT_INVOICE_SIGNER = 'purwati';
+
+    /** Kunci penandatangan yang valid; selain itu jatuh ke bawaan (Purwati). */
+    public static function normalizeInvoiceSigner($key): string
+    {
+        return (is_string($key) && isset(self::INVOICE_SIGNERS[$key])) ? $key : self::DEFAULT_INVOICE_SIGNER;
+    }
+
+    /** Opsi dropdown form: kunci => "Nama - Jabatan" (nama dari akun, fallback ke kunci). */
+    public function invoiceSignerOptions(): array
+    {
+        $out = [];
+        foreach (array_keys(self::INVOICE_SIGNERS) as $key) {
+            $s = $this->invoiceSigner($key);
+            $out[$key] = $s ? ($s['signature_name'] . ' - ' . $s['signature_position'])
+                            : (ucfirst($key) . ' - ' . self::INVOICE_SIGNERS[$key]['position']);
+        }
+        return $out;
+    }
+
+    /**
+     * Data penandatangan untuk cetak/detail Invoice Keluar. $key null/tak dikenal = Purwati.
      * Mengembalikan null bila akun tidak ditemukan (cetak jatuh ke pilihan lama).
      */
-    public function invoiceSigner(): ?array
+    public function invoiceSigner($key = null): ?array
     {
-        static $cache = false;
-        if ($cache !== false) {
-            return $cache;
+        static $cache = [];
+        $key = self::normalizeInvoiceSigner($key);
+        if (array_key_exists($key, $cache)) {
+            return $cache[$key];
         }
+        $cfg = self::INVOICE_SIGNERS[$key];
         $user = $this->db->fetchOne(
-            "SELECT id, full_name FROM users WHERE username = 'purwati' AND deleted_at IS NULL LIMIT 1"
+            "SELECT id, full_name FROM users WHERE username = :u AND deleted_at IS NULL LIMIT 1",
+            ['u' => $cfg['username']]
         );
         if (!$user) {
-            return $cache = null;
+            return $cache[$key] = null;
         }
-        return $cache = [
+        return $cache[$key] = [
             'signature_name'     => $user['full_name'],
-            'signature_position' => 'Finance',
+            'signature_position' => $cfg['position'],
             'signature_image'    => '',
         ];
     }

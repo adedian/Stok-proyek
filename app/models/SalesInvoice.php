@@ -412,8 +412,8 @@ class SalesInvoice extends Model
                 LEFT JOIN delivery_notes dnl ON dnl.id = si.delivery_note_id
                 WHERE si.id = :id AND si.deleted_at IS NULL";
         $row = $this->db->fetchOne($sql, ['id' => $id]);
-        // Semua Invoice Keluar ditandatangani Purwati (hanya nama, tanpa gambar TTD).
-        if ($row && ($signer = (new Signature())->invoiceSigner())) {
+        // Penandatangan dipilih di form (Purwati / Ronny; NULL = Purwati) -- hanya nama, tanpa gambar TTD.
+        if ($row && ($signer = (new Signature())->invoiceSigner($row['signer'] ?? null))) {
             $row = array_merge($row, $signer);
         }
         return $row;

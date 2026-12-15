@@ -92,6 +92,7 @@ class SalesInvoiceController extends Controller
             'clients'   => $this->clientModel->activeList(),
             'projects'  => $this->projectModel->activeList(),
             'signatures' => $this->signatureModel->activeList(),
+            'signerOptions' => $this->signatureModel->invoiceSignerOptions(),
             'units'     => $this->unitModel->activeList(),
             'itemCatalog'    => $this->itemCatalogModel->activeList(),
             'itemCategories' => $this->itemCategoryModel->activeList(),
@@ -263,6 +264,7 @@ class SalesInvoiceController extends Controller
             'clients'   => $this->clientModel->activeList(),
             'projects'  => $this->projectModel->activeList(),
             'signatures' => $this->signatureModel->activeList(),
+            'signerOptions' => $this->signatureModel->invoiceSignerOptions(),
             'units'     => $this->unitModel->activeList(),
             'itemCatalog'    => $this->itemCatalogForEdit($this->itemModel->itemsByInvoice($id)),
             'itemCategories' => $this->itemCategoryModel->activeList(),
@@ -792,6 +794,8 @@ class SalesInvoiceController extends Controller
             'ppn_percent'      => is_numeric($_POST['ppn_percent'] ?? null) ? (float) $_POST['ppn_percent'] : 0.0,
             'tax_invoice_number' => trim($_POST['tax_invoice_number'] ?? '') ?: null,
             'signature_id'     => !empty($_POST['signature_id']) ? (int) $_POST['signature_id'] : null,
+            // Penandatangan dari dropdown (hanya Purwati / Ronny; nilai lain -> Purwati).
+            'signer'           => Signature::normalizeInvoiceSigner($_POST['signer'] ?? null),
             'notes'            => trim($_POST['notes'] ?? '') ?: null,
         ];
 

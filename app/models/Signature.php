@@ -56,7 +56,8 @@ class Signature extends Model
      */
     public const INVOICE_SIGNERS = [
         'purwati' => ['username' => 'purwati', 'position' => 'Finance'],
-        'ronny'   => ['username' => 'ronny',   'position' => 'Direktur'],
+        // 'name' = nama lengkap di cetak (sesuai Master Tanda Tangan); tanpa 'name' dipakai full_name akun.
+        'ronny'   => ['username' => 'ronny',   'position' => 'Direktur', 'name' => 'Ronny Anthonius'],
     ];
 
     /** Penandatangan bawaan (dan untuk invoice lama yang kolom signer-nya NULL). */
@@ -100,7 +101,7 @@ class Signature extends Model
             return $cache[$key] = null;
         }
         return $cache[$key] = [
-            'signature_name'     => $user['full_name'],
+            'signature_name'     => $cfg['name'] ?? $user['full_name'],
             'signature_position' => $cfg['position'],
             'signature_image'    => '',
         ];

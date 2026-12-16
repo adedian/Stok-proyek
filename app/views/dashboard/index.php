@@ -3,12 +3,19 @@
 <div class="page-header d-flex justify-content-between align-items-center mb-4">
     <div class="dashboard-greeting">
         <h4 class="mb-1">Selamat datang, <?= e(currentUserName()) ?> 👋</h4>
-        <p class="text-muted mb-0">Ringkasan aktivitas stok proyek hari ini.</p>
+        <p class="text-muted mb-0"><?= !empty($dashboardLimited) ? 'Informasi terbaru dan kalender pembayaran project.' : 'Ringkasan aktivitas stok proyek hari ini.' ?></p>
     </div>
     <span class="dashboard-date">
         <i class="bi bi-calendar3"></i> <?= e(formatTanggalLengkap()) ?>
     </span>
 </div>
+
+<?php if (!empty($dashboardLimited)): ?>
+    <?php // Dashboard RINGKAS (izin dashboard.view_basic, mis. Staff): hanya Kalender Pembayaran + Pusat Informasi. ?>
+    <?php require ROOT_PATH . '/app/views/dashboard/_payment_calendar.php'; ?>
+    <?php require ROOT_PATH . '/app/views/dashboard/_information.php'; ?>
+    <?php return; ?>
+<?php endif; ?>
 
 <?php
     // Kartu peringatan = PERSIS isi lonceng topbar. Dibangun sekali di
@@ -195,30 +202,7 @@
     </div>
 </div>
 
-<?php if (can('information', 'view') && !empty($latestInformation)): ?>
-<div class="row g-3 mb-4">
-    <div class="col-12">
-        <div class="card border-0 shadow-sm">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div class="card-section-title mb-0">Pusat Informasi</div>
-                    <a href="<?= BASE_URL ?>/information" class="small text-decoration-none">Lihat Semua <i class="bi bi-arrow-right"></i></a>
-                </div>
-                <div class="row g-2">
-                    <?php foreach ($latestInformation as $info): ?>
-                        <div class="col-md-6 col-xl-4">
-                            <a href="<?= BASE_URL ?>/information/detail/<?= (int) $info['id'] ?>" class="d-block text-decoration-none text-dark p-2 rounded border h-100">
-                                <div class="fw-semibold text-truncate"><?= e($info['title']) ?></div>
-                                <div class="small text-muted"><?= e(Information::categoryLabel($info['category'])) ?> &middot; <?= e(formatTanggal($info['publish_date'])) ?></div>
-                            </a>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-<?php endif; ?>
+<?php require ROOT_PATH . '/app/views/dashboard/_information.php'; ?>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

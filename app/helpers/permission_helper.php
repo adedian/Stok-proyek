@@ -105,7 +105,7 @@ function permissionLabelMaps(): array
             'kendaraan_riwayat' => 'Kendaraan - Riwayat Aktivitas', 'kendaraan_laporan' => 'Kendaraan - Laporan',
         ],
         'actions' => [
-            'view' => 'Lihat', 'create' => 'Tambah', 'edit' => 'Ubah', 'delete' => 'Hapus',
+            'view' => 'Lihat', 'view_basic' => 'Lihat Dashboard Ringkas (Pusat Informasi + Kalender Pembayaran)', 'create' => 'Tambah', 'edit' => 'Ubah', 'delete' => 'Hapus',
             'approve' => 'Approve', 'validate' => 'Validasi', 'validate_lamp' => 'Validasi Mandiri Barang Lampu', 'quick_add' => 'Quick Add', 'complete' => 'Selesaikan',
             'restore' => 'Restore', 'force_delete' => 'Hapus Permanen', 'delete_stock' => 'Hapus Kartu Stok',
             'view_balance' => 'Lihat Saldo', 'close' => 'Tutup Periode', 'reopen' => 'Buka Kembali',

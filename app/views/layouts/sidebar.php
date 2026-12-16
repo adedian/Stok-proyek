@@ -23,7 +23,7 @@ $menus = appMenus();
             <?php foreach ($menus as $menu): ?>
                 <?php
                     // can() = matrix role yang bisa diedit admin + override per-user.
-                    if (!can($menu['module'], 'view')) {
+                    if (!menuVisible($menu)) {
                         continue; // sembunyikan menu yang usernya tidak berhak buka
                     }
                     $isCurrent = $currentModule === $menu['module'];

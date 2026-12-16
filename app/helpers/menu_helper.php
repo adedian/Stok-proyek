@@ -64,6 +64,17 @@ function appMenus(): array
  * Key = nilai 'parent' pada appMenus(). Induk tampil hanya bila minimal satu submenu
  * boleh dilihat user (can(modul, 'view')).
  */
+/**
+ * Menu boleh tampil? Umumnya can(modul, 'view'); Dashboard juga tampil untuk akun dengan 'view_basic' (Dashboard ringkas).
+ */
+function menuVisible(array $menu): bool
+{
+    if ($menu['module'] === 'dashboard') {
+        return can('dashboard', 'view') || can('dashboard', 'view_basic');
+    }
+    return can($menu['module'], 'view');
+}
+
 function menuParents(): array
 {
     return [

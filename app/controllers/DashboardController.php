@@ -39,19 +39,34 @@ class DashboardController extends Controller
 
     public function __construct()
     {
-        // Akun tanpa izin Dashboard (mis. Staff) tidak diberi 403: arahkan ke menu pertama yang boleh dibuka.
-        if (!empty($_SESSION['user_id']) && !can('dashboard', 'view')) {
+        // Akun tanpa izin Dashboard lengkap TAPI punya 'view_basic' (mis. Staff) boleh membuka Dashboard RINGKAS
+        // (Pusat Informasi + Kalender Pembayaran saja -- lihat index()). Akun tanpa keduanya tidak diberi 403:
+        // diarahkan ke menu pertama yang boleh dibuka.
+        if (!empty($_SESSION['user_id']) && !can('dashboard', 'view') && !can('dashboard', 'view_basic')) {
             $landing = firstAccessibleMenuModule();
             if ($landing !== null) {
                 header('Location: ' . route($landing));
                 exit;
             }
         }
-        Middleware::requirePermission('dashboard', 'view');
+        if (!can('dashboard', 'view_basic') || can('dashboard', 'view')) {
+            Middleware::requirePermission('dashboard', 'view');
+        }
     }
 
     public function index()
     {
+        // Dashboard RINGKAS: tanpa peringatan, KPI, grafik, dan aktivitas lintas modul -- hanya Pusat Informasi
+        // dan Kalender Pembayaran Project (baca-saja, hanya persentase).
+        if (!can('dashboard', 'view')) {
+            $this->view('dashboard/index', [
+                'dashboardLimited'  => true,
+                'payCalendar'       => (new PaymentCalendar())->dashboardData(),
+                'latestInformation' => can('information', 'view') ? (new Information())->recentActive(5) : [],
+            ]);
+            return;
+        }
+
         $statModel = new DashboardStat();
         $stats = $statModel->getAllStats();
         $stats['po_belum_diproses'] = $statModel->poBelumDiproses();
@@ -110,6 +125,7 @@ class DashboardController extends Controller
      */
     public function chartData()
     {
+        Middleware::requirePermission('dashboard', 'view'); // data grafik hanya untuk Dashboard lengkap
         $period = $_GET['period'] ?? '7d';
         if (!in_array($period, ['7d', '30d', 'month', 'year'], true)) {
             $period = '7d';

@@ -26,8 +26,12 @@
  */
 
 return [
+    // 'view' = Dashboard LENGKAP (peringatan, KPI, grafik, aktivitas, Pusat Informasi, Kalender Pembayaran).
+    // 'view_basic' = Dashboard RINGKAS: hanya Pusat Informasi + Kalender Pembayaran Project (mis. role Staff; migrasi 2026_12_16_d).
+    // Akun dengan 'view' selalu memakai tampilan lengkap; 'view_basic' hanya berlaku bila tak punya 'view'.
     'dashboard' => [
-        'view' => [ROLE_SUPER_ADMIN, ROLE_PURCHASE, ROLE_ACCOUNTING, ROLE_PIC_PROJECT, ROLE_ADMIN_PROJECT, ROLE_PROJECT_MANAGER],
+        'view'       => [ROLE_SUPER_ADMIN, ROLE_PURCHASE, ROLE_ACCOUNTING, ROLE_PIC_PROJECT, ROLE_ADMIN_PROJECT, ROLE_PROJECT_MANAGER],
+        'view_basic' => [ROLE_SUPER_ADMIN, ROLE_STAFF],
     ],
 
     // Pengaturan akun MILIK SENDIRI -- setiap role yang login boleh akses.
@@ -421,7 +425,7 @@ return [
     // Super Admin (bisa dibuka ke role lain lewat Hak Akses kalau diperlukan
     // nanti -- modul ini SENGAJA tidak dikunci di PERMISSION_LOCKED_MODULES).
     'information' => [
-        'view'   => [ROLE_SUPER_ADMIN, ROLE_PURCHASE, ROLE_ACCOUNTING, ROLE_PIC_PROJECT, ROLE_ADMIN_PROJECT, ROLE_PROJECT_MANAGER],
+        'view'   => [ROLE_SUPER_ADMIN, ROLE_PURCHASE, ROLE_ACCOUNTING, ROLE_PIC_PROJECT, ROLE_ADMIN_PROJECT, ROLE_PROJECT_MANAGER, ROLE_STAFF],
         'create' => [ROLE_SUPER_ADMIN],
         'edit'   => [ROLE_SUPER_ADMIN],
         'delete' => [ROLE_SUPER_ADMIN],

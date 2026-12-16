@@ -1,6 +1,7 @@
 <?php
 /**
- * Dashboard -- widget "Kalender Pembayaran Project" (BACA-SAJA, tampil untuk semua user yang membuka Dashboard).
+ * Dashboard -- widget "Kalender Pembayaran Project" (BACA-SAJA, SELALU tampil untuk semua user yang membuka Dashboard,
+ * termasuk saat kalender masih kosong).
  * Hanya PERSENTASE pembayaran (heatmap per bulan + progres total); nominal kontrak/pembayaran tidak ditampilkan di sini.
  * Variabel: $payCalendar = ['years' => int[], 'rows' => [...], 'lunas' => int] (PaymentCalendar::dashboardData()).
  */
@@ -8,9 +9,6 @@ $pcw = $payCalendar ?? ['years' => [], 'rows' => [], 'lunas' => 0];
 $pcwRows = $pcw['rows'];
 $pcwCanOpen = can('payment_calendar', 'view');
 $pcwCanAdd = can('payment_calendar', 'create');
-if (!$pcwRows && !$pcwCanAdd) {
-    return; // belum ada data & user tak bisa mengisi -> jangan tampilkan kartu kosong
-}
 $pcwNow = (int) date('Y');
 $pcwMonth = (int) date('n');
 $pcwYears = $pcw['years'];
@@ -97,7 +95,7 @@ $pcwStatusClass = ['paid' => 'is-paid', 'overpaid' => 'is-over', 'partial' => 'i
         <?php if (!$pcwRows): ?>
             <div class="pcw-empty">
                 <i class="bi bi-calendar2-plus fs-2 d-block mb-1"></i>
-                Belum ada project di kalender.
+                Belum ada project di kalender pembayaran.
                 <?php if ($pcwCanAdd): ?><a href="<?= e(route('payment_calendar')) ?>">Tambah project</a><?php endif; ?>
             </div>
         <?php else: ?>

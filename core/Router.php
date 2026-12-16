@@ -23,6 +23,7 @@ class Router
         'reimbursement' => 'ReimbursementController',
         'pengajuan_fee' => 'PengajuanFeeController',
         'rekap_ppn' => 'RekapPpnController',
+        'payment_calendar' => 'PaymentCalendarController',
         'purchase_order'  => 'PurchaseOrderController',
         'payment'         => 'PaymentController',
         'goods_receipt'   => 'GoodsReceiptController',

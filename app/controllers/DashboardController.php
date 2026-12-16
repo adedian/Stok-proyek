@@ -7,6 +7,7 @@ require_once ROOT_PATH . '/app/models/Item.php';
 require_once ROOT_PATH . '/app/models/ActivityLog.php';
 require_once ROOT_PATH . '/app/models/Payment.php';
 require_once ROOT_PATH . '/app/models/Information.php';
+require_once ROOT_PATH . '/app/models/PaymentCalendar.php';
 
 class DashboardController extends Controller
 {
@@ -84,7 +85,12 @@ class DashboardController extends Controller
 
         $latestInformation = can('information', 'view') ? (new Information())->recentActive(5) : [];
 
+        // Kalender Pembayaran Project: widget BACA-SAJA untuk semua user yang membuka Dashboard (hanya persentase,
+        // tanpa nominal). Izin modul 'payment_calendar' tetap mengatur menu/halaman penuh & pengeditan.
+        $payCalendar = (new PaymentCalendar())->dashboardData();
+
         $this->view('dashboard/index', [
+            'payCalendar'        => $payCalendar,
             'stats'              => $stats,
             'notifFlags'         => $notifFlags,
             'recentActivities'   => $recentActivities,

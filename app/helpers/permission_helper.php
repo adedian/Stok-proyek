@@ -35,8 +35,8 @@ function permissionFileMatrix(): array
         $matrix = require ROOT_PATH . '/config/permissions.php';
         // Direktur: VIEW ONLY -- otomatis boleh SEMUA aksi baca di modul tak terkunci; tak pernah boleh tambah/ubah/hapus/dll.
         foreach ($matrix as $module => $actions) {
-            // Rekap PPN: hanya Super Admin + akun Nissa/Purwati -- Direktur TIDAK otomatis ikut.
-            if (permissionIsLockedModule($module) || $module === 'rekap_ppn') {
+            // Rekap PPN & Kalender Pembayaran Project: hanya Super Admin + akun Nissa/Purwati -- Direktur TIDAK otomatis ikut.
+            if (permissionIsLockedModule($module) || in_array($module, ['rekap_ppn', 'payment_calendar'], true)) {
                 continue;
             }
             foreach ($actions as $action => $roles) {
@@ -100,7 +100,7 @@ function permissionLabelMaps(): array
             'settings' => 'Pengaturan Sistem', 'trash' => 'Tempat Sampah', 'period_lock' => 'Tutup Bulan',
             'information' => 'Pusat Informasi', 'request_budget' => 'Request Budget', 'request_budget_report' => 'Laporan Request Budget', 'request_po' => 'Request PO',
             'pengajuan_budget' => 'Pengajuan Budget (Form)', 'pengajuan_budget_report' => 'Laporan Pengajuan Budget', 'master_rekening_tujuan' => 'Master Rekening Tujuan',
-            'reimbursement' => 'Reimbursement', 'pengajuan_fee' => 'Pengajuan Fee', 'rekap_ppn' => 'Rekap PPN',
+            'reimbursement' => 'Reimbursement', 'pengajuan_fee' => 'Pengajuan Fee', 'rekap_ppn' => 'Rekap PPN', 'payment_calendar' => 'Kalender Pembayaran Project',
             'kendaraan' => 'Kendaraan - Data Kendaraan', 'kendaraan_pinjam' => 'Kendaraan - Peminjaman', 'kendaraan_aktivitas' => 'Kendaraan - Aktivitas',
             'kendaraan_riwayat' => 'Kendaraan - Riwayat Aktivitas', 'kendaraan_laporan' => 'Kendaraan - Laporan',
         ],

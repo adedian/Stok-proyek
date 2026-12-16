@@ -548,6 +548,19 @@ return [
         'quick_add' => [ROLE_SUPER_ADMIN],
     ],
 
+    // Kalender Pembayaran Project -- tabel project x bulan berisi PERSENTASE pembayaran (modul mandiri; tidak mengubah
+    // Pembayaran PO/Invoice, laporan, maupun Master Project). Akses (lihat, catat pembayaran, ubah) HANYA Super Admin +
+    // akun Nissa & Purwati (izin per akun, migrasi 2026_12_16_c) -- tidak ada role yang otomatis punya akses
+    // (Accounting & Direktur juga tidak). Modul menampilkan SEMUA project (tanpa scope akses project).
+    //   create = tambah project ke kalender + catat pembayaran; edit = ubah nominal kontrak & pembayaran;
+    //   delete = hapus pembayaran / keluarkan project dari kalender (hanya bila tak punya riwayat pembayaran).
+    'payment_calendar' => [
+        'view'   => [ROLE_SUPER_ADMIN],
+        'create' => [ROLE_SUPER_ADMIN],
+        'edit'   => [ROLE_SUPER_ADMIN],
+        'delete' => [ROLE_SUPER_ADMIN],
+    ],
+
     // Master Rekening Tujuan (Master Data) -- penerima pembayaran untuk kolom Rekening Tujuan Pengajuan Budget.
     // Sama seperti Pengajuan Budget: akses HANYA lewat izin per akun (Purwati & Nissa) + Super Admin;
     // hapus khusus Super Admin. Lihat migrasi 2026_11_16_e_master_rekening_tujuan_permissions.php.

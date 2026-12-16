@@ -145,6 +145,8 @@
     <?php endforeach; ?>
 </div>
 
+<?php require ROOT_PATH . '/app/views/dashboard/_payment_calendar.php'; ?>
+
 <div class="row g-3 mb-4">
     <div class="col-xl-8">
         <div class="card border-0 shadow-sm h-100">

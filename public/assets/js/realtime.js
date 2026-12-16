@@ -212,7 +212,7 @@
         }).then(function (html) {
             var doc = new DOMParser().parseFromString(html, 'text/html');
             var changed = false;
-            ['alerts', 'kpis', 'feed'].forEach(function (key) {
+            ['alerts', 'kpis', 'paycal', 'feed'].forEach(function (key) {
                 var from = doc.querySelector('[data-rt="' + key + '"]');
                 var to = document.querySelector('[data-rt="' + key + '"]');
                 if (!from || !to) { return; }

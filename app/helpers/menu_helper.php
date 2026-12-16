@@ -38,6 +38,8 @@ function appMenus(): array
         ['label' => 'Order Penjualan', 'module' => 'sales_order', 'icon' => 'bi-bag-check', 'roles' => permissionRoles('sales_order', 'view'), 'active' => true, 'group' => 'Transaksi'],
         ['label' => 'Invoice Keluar', 'module' => 'sales_invoice', 'icon' => 'bi-cash-stack', 'roles' => permissionRoles('sales_invoice', 'view'), 'active' => true, 'group' => 'Transaksi'],
         ['label' => 'Tanda Terima', 'module' => 'collection_receipt', 'icon' => 'bi-journal-check', 'roles' => permissionRoles('collection_receipt', 'view'), 'active' => true, 'group' => 'Transaksi'],
+        // Kalender Pembayaran Project: tabel project x bulan berisi PERSENTASE pembayaran (dihitung dari transaksi pembayaran).
+        ['label' => 'Kalender Pembayaran Project', 'module' => 'payment_calendar', 'icon' => 'bi-calendar-check', 'roles' => permissionRoles('payment_calendar', 'view'), 'active' => true, 'group' => 'Transaksi'],
         ['label' => 'Form', 'module' => 'form', 'icon' => 'bi-journal-text', 'roles' => permissionRoles('form', 'view'), 'active' => true, 'group' => 'Transaksi'],
         ['label' => 'Pembelian Offline', 'module' => 'offline_purchase', 'icon' => 'bi-shop', 'roles' => permissionRoles('offline_purchase', 'view'), 'active' => true, 'group' => 'Transaksi'],
         // Kendaraan: SATU menu utama (induk, bisa dibuka-tutup) dengan 4 submenu; tiap submenu = modul izin sendiri.

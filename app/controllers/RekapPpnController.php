@@ -70,11 +70,15 @@ class RekapPpnController extends Controller
             $this->redirect('rekap_ppn', 'index', $back);
         }
         $notes = mb_substr(is_string($_POST['period_notes'] ?? null) ? trim($_POST['period_notes']) : '', 0, 300);
-        $old = $this->model->getPeriod($tahun, $masa);
-        $this->model->savePeriod($tahun, $masa, $amount, $notes !== '' ? $notes : null, currentUserId());
+        $before = $this->model->carryFor($tahun, $masa);
+        // Kosong atau sama dengan hitungan otomatis -> ikuti otomatis (terbawa dari masa sebelumnya); selain itu isian manual.
+        $manual = $raw !== '' && abs($amount - $before['auto']) >= 0.005;
+        $this->model->savePeriod($tahun, $masa, $amount, $manual, $notes !== '' ? $notes : null, currentUserId());
+        $after = $this->model->carryFor($tahun, $masa);
         $this->logAct('update_period', 'Masa ' . RekapPpn::monthName($masa) . " {$tahun}: lebih bayar masa sebelumnya "
-            . formatRupiah($old['lebih_bayar_sebelumnya']) . ' -> ' . formatRupiah($amount));
-        setFlash('success', 'Kompensasi masa ' . RekapPpn::monthName($masa) . " {$tahun} disimpan.");
+            . formatRupiah($before['amount']) . ' -> ' . formatRupiah($after['amount']) . ($after['manual'] ? ' (manual)' : ' (otomatis)'));
+        setFlash('success', 'Kompensasi masa ' . RekapPpn::monthName($masa) . " {$tahun} disimpan"
+            . ($after['manual'] ? ' (isian manual).' : ' (mengikuti lebih bayar masa sebelumnya).'));
         $this->redirect('rekap_ppn', 'index', $back);
     }
 

@@ -21,7 +21,8 @@ require_once ROOT_PATH . '/core/Model.php';
  *
  * RINGKASAN per masa (blok di bawah sheet "PPN Masukan"):
  *   Pajak Keluaran, Pajak Masukan, PPN Kurang (Lebih) Bayar = Keluaran - Masukan, dikurangi Lebih Bayar masa sebelumnya
- *   (kompensasi) = PPN yang harus disetor. Di Excel selisihnya dihitung Masukan - Keluaran sehingga tanda minus berarti
+ *   (kompensasi) = PPN yang harus disetor. Lebih Bayar masa sebelumnya TERBAWA OTOMATIS (lebih bayar bulan lalu -> kompensasi
+ *   bulan ini, berantai; lihat carryFor()) dan bisa ditimpa manual per masa (ppn_periods.carry_manual). Di Excel selisihnya dihitung Masukan - Keluaran sehingga tanda minus berarti
  *   "kurang bayar"; di sistem dibalik supaya angka positif = harus disetor, negatif = lebih bayar.
  *   Pajak Keluaran HANYA menghitung faktur berstatus 'lengkap'; 'draft' (mis. hasil tarik Invoice Keluar yang belum punya
  *   No. Faktur Pajak / NPWP) ditampilkan terpisah sebagai catatan dan belum dihitung.
@@ -149,14 +150,63 @@ class RekapPpn extends Model
         return $r ?: ['tahun' => $tahun, 'masa' => $masa, 'lebih_bayar_sebelumnya' => '0.00', 'notes' => null];
     }
 
-    public function savePeriod(int $tahun, int $masa, float $lebihBayar, ?string $notes, ?int $userId): void
+    /** $manual = false -> angka kompensasi diabaikan dan masa ini mengikuti hitungan otomatis dari masa sebelumnya. */
+    public function savePeriod(int $tahun, int $masa, float $lebihBayar, bool $manual, ?string $notes, ?int $userId): void
     {
         $this->db->query(
-            "INSERT INTO ppn_periods (tahun, masa, lebih_bayar_sebelumnya, notes, updated_by)
-             VALUES (:t, :m, :lb, :n, :u)
-             ON DUPLICATE KEY UPDATE lebih_bayar_sebelumnya = VALUES(lebih_bayar_sebelumnya), notes = VALUES(notes), updated_by = VALUES(updated_by)",
-            ['t' => $tahun, 'm' => $masa, 'lb' => $lebihBayar, 'n' => $notes, 'u' => $userId]
+            "INSERT INTO ppn_periods (tahun, masa, lebih_bayar_sebelumnya, carry_manual, notes, updated_by)
+             VALUES (:t, :m, :lb, :cm, :n, :u)
+             ON DUPLICATE KEY UPDATE lebih_bayar_sebelumnya = VALUES(lebih_bayar_sebelumnya), carry_manual = VALUES(carry_manual),
+                                     notes = VALUES(notes), updated_by = VALUES(updated_by)",
+            ['t' => $tahun, 'm' => $masa, 'lb' => $manual ? $lebihBayar : 0, 'cm' => $manual ? 1 : 0, 'n' => $notes, 'u' => $userId]
         );
+    }
+
+    /**
+     * Kompensasi (lebih bayar masa sebelumnya) untuk satu masa, dihitung BERANTAI dari masa paling awal yang punya data:
+     *   carry(m) = isian manual masa m bila ada, selain itu max(0, -setor(m-1)),  setor(m) = selisih(m) - carry(m).
+     * Jadi lebih bayar November otomatis menjadi kompensasi Desember, dan sisanya terus dibawa ke bulan-bulan berikutnya
+     * sampai habis terpakai. Kembali: ['amount' => dipakai, 'auto' => hitungan otomatis, 'manual' => bool].
+     */
+    public function carryFor(int $tahun, int $masa): array
+    {
+        $ppn = [];   // 'YYYY-MM' => [masukan, keluaran lengkap]
+        foreach ($this->db->fetchAll("SELECT tahun AS y, masa AS m, SUM(ppn_amount) AS v FROM ppn_masukan WHERE deleted_at IS NULL GROUP BY tahun, masa") as $r) {
+            $ppn[sprintf('%04d-%02d', $r['y'], $r['m'])][0] = (float) $r['v'];
+        }
+        foreach ($this->db->fetchAll("SELECT YEAR(entry_date) AS y, MONTH(entry_date) AS m, SUM(total_ppn) AS v FROM ppn_keluaran
+                                       WHERE deleted_at IS NULL AND status = 'lengkap' GROUP BY YEAR(entry_date), MONTH(entry_date)") as $r) {
+            $ppn[sprintf('%04d-%02d', $r['y'], $r['m'])][1] = (float) $r['v'];
+        }
+        $periods = [];
+        foreach ($this->db->fetchAll("SELECT tahun, masa, lebih_bayar_sebelumnya, carry_manual FROM ppn_periods") as $r) {
+            $periods[sprintf('%04d-%02d', $r['tahun'], $r['masa'])] = $r;
+        }
+        $target = sprintf('%04d-%02d', $tahun, $masa);
+        $keys = array_keys($ppn + $periods);
+        sort($keys);
+        $start = $keys ? min($keys[0], $target) : $target;
+
+        [$y, $m] = array_map('intval', explode('-', $start));
+        $auto = 0.0;
+        $used = 0.0;
+        $manual = false;
+        for ($guard = 0; $guard < 1200; $guard++) {
+            $key = sprintf('%04d-%02d', $y, $m);
+            $p = $periods[$key] ?? null;
+            $manual = $p && (int) $p['carry_manual'] === 1;
+            $used = $manual ? (float) $p['lebih_bayar_sebelumnya'] : $auto;
+            if ($key >= $target) {
+                break;
+            }
+            $selisih = self::r2(($ppn[$key][1] ?? 0.0) - ($ppn[$key][0] ?? 0.0));
+            $auto = max(0.0, self::r2($used - $selisih));   // -(selisih - used)
+            if (++$m > 12) {
+                $m = 1;
+                $y++;
+            }
+        }
+        return ['amount' => $used, 'auto' => $auto, 'manual' => $manual];
     }
 
     /** Ringkasan setoran. $masa = 0 -> seluruh tahun (tanpa kompensasi). */
@@ -172,7 +222,8 @@ class RekapPpn extends Model
         $dr = $this->db->fetchOne("SELECT COUNT(*) AS n, COALESCE(SUM(total_ppn),0) AS ppn
                                      FROM ppn_keluaran WHERE deleted_at IS NULL AND status = 'draft' AND YEAR(entry_date) = :t{$kWhere}", $p);
         $period = $masa > 0 ? $this->getPeriod($tahun, $masa) : null;
-        $carry = $period ? (float) $period['lebih_bayar_sebelumnya'] : 0.0;
+        $ci = $masa > 0 ? $this->carryFor($tahun, $masa) : ['amount' => 0.0, 'auto' => 0.0, 'manual' => false];
+        $carry = $ci['amount'];
         $selisih = self::r2((float) $kl['ppn'] - (float) $mk['ppn']);
         return [
             'masukan'  => $mk,
@@ -180,6 +231,8 @@ class RekapPpn extends Model
             'draft'    => $dr,                        // faktur keluaran Draft -- belum dihitung
             'selisih'  => $selisih,                       // Keluaran - Masukan (positif = kurang bayar)
             'carry'    => $carry,
+            'carry_auto'   => $ci['auto'],                // hitungan otomatis dari lebih bayar masa sebelumnya
+            'carry_manual' => $ci['manual'],              // true = diisi manual (menimpa otomatis)
             'setor'    => self::r2($selisih - $carry),    // yang harus disetor (negatif = lebih bayar)
             'period'   => $period,
         ];

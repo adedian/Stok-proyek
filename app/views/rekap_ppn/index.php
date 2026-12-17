@@ -146,9 +146,16 @@ $confirmForm = function (string $action, int $id, string $msg) {
                             <input type="hidden" name="tahun" value="<?= (int) $f['tahun'] ?>">
                             <input type="hidden" name="masa" value="<?= (int) $f['masa'] ?>">
                             <input type="hidden" name="tab" value="<?= e($tab) ?>">
-                            <label class="form-label small mb-1">Lebih Bayar masa sebelumnya <span class="text-muted">(mis. lebih bayar masa Mei)</span></label>
-                            <input type="text" name="lebih_bayar" class="form-control form-control-sm text-end currency-input mb-2" inputmode="decimal"
-                                   value="<?= (float) $period['lebih_bayar_sebelumnya'] > 0 ? e($nf($period['lebih_bayar_sebelumnya'])) : '' ?>" placeholder="0">
+                            <label class="form-label small mb-1">Lebih Bayar masa sebelumnya <span class="text-muted">(terbawa otomatis dari masa sebelumnya)</span></label>
+                            <input type="text" name="lebih_bayar" class="form-control form-control-sm text-end currency-input mb-1" inputmode="decimal"
+                                   value="<?= (float) $s['carry'] > 0 ? e($nf($s['carry'])) : '' ?>" placeholder="0">
+                            <div class="form-text mt-0 mb-2">
+                                <?php if ($s['carry_manual']): ?>
+                                    Diisi manual<?= (float) $s['carry_auto'] > 0 ? ' (otomatis: ' . e($nf($s['carry_auto'])) . ')' : '' ?>. Kosongkan lalu simpan untuk kembali otomatis.
+                                <?php else: ?>
+                                    Otomatis dari lebih bayar masa sebelumnya. Ubah angkanya bila perlu (mis. ada koreksi).
+                                <?php endif; ?>
+                            </div>
                             <label class="form-label small mb-1">Catatan masa ini</label>
                             <input type="text" name="period_notes" class="form-control form-control-sm mb-2" maxlength="300" value="<?= e($period['notes'] ?? '') ?>">
                             <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-save"></i> Simpan Kompensasi</button>

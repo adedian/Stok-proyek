@@ -40,6 +40,10 @@ function permissionFileMatrix(): array
                 continue;
             }
             foreach ($actions as $action => $roles) {
+                // Form: view_all hanya Super Admin + Nissa/Purwati -- Direktur tidak otomatis ikut.
+                if ($module === 'form' && $action === 'view_all') {
+                    continue;
+                }
                 if (in_array($action, permissionReadOnlyActions(), true)) {
                     $matrix[$module][$action][] = ROLE_DIREKTUR;
                 }

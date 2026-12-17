@@ -264,6 +264,9 @@ return [
         'create' => [ROLE_SUPER_ADMIN, ROLE_PURCHASE, ROLE_ACCOUNTING, ROLE_PIC_PROJECT, ROLE_ADMIN_PROJECT, ROLE_PROJECT_MANAGER, ROLE_STAFF],
         'edit'   => [ROLE_SUPER_ADMIN, ROLE_PURCHASE, ROLE_ACCOUNTING, ROLE_PIC_PROJECT, ROLE_ADMIN_PROJECT, ROLE_PROJECT_MANAGER, ROLE_STAFF],
         'delete' => [ROLE_SUPER_ADMIN],
+        // view_all = lihat form SEMUA pembuat. Tanpa izin ini user hanya melihat/ubah/cetak form buatannya sendiri.
+        // Hanya Super Admin + akun Nissa & Purwati (izin per akun, migrasi 2026_12_17_a) -- role lain TIDAK.
+        'view_all' => [ROLE_SUPER_ADMIN],
     ],
 
     // ================= KAS (Revisi 9) =================

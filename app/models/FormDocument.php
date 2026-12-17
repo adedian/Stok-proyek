@@ -106,10 +106,32 @@ class FormDocument extends Model
         return $row;
     }
 
+    /**
+     * Pembuat hanya melihat form buatannya sendiri; pemegang izin form.view_all (Super Admin + akun
+     * Nissa & Purwati, migrasi 2026_12_17_a) melihat semua. Form lama tanpa pembuat (created_by NULL)
+     * hanya terlihat oleh pemegang view_all.
+     */
+    public static function canViewRow(?array $row): bool
+    {
+        if (!$row) {
+            return false;
+        }
+        if (can('form', 'view_all')) {
+            return true;
+        }
+        return can('form', 'view') && (int) ($row['created_by'] ?? 0) === (int) currentUserId();
+    }
+
     private function buildListQuery(array $filters, bool $countOnly = false): array
     {
         $sql = ($countOnly ? "SELECT COUNT(*) AS total" : "SELECT f.*") . " FROM forms f WHERE f.deleted_at IS NULL";
         $params = [];
+
+        // Batasi ke pembuat tertentu (dipakai untuk user tanpa izin view_all).
+        if (isset($filters['only_user'])) {
+            $sql .= " AND f.created_by = :only_user";
+            $params['only_user'] = (int) $filters['only_user'];
+        }
 
         if (!empty($filters['type']) && self::isValidType($filters['type'])) {
             $sql .= " AND f.form_type = :ftype";

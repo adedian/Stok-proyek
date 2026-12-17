@@ -41,12 +41,24 @@ class FormController extends Controller
         $from = $_GET['date_from'] ?? '';
         $to   = $_GET['date_to'] ?? '';
         $type = $_GET['type'] ?? '';
-        return [
+        $filters = [
             'type'      => FormDocument::isValidType($type) ? $type : '',
             'keyword'   => trim((string) ($_GET['keyword'] ?? '')),
             'date_from' => isValidDateString($from) ? $from : '',
             'date_to'   => isValidDateString($to) ? $to : '',
         ];
+        // Tanpa izin form.view_all: hanya form buatan sendiri (berlaku juga untuk Cetak Semua).
+        if (!can('form', 'view_all')) {
+            $filters['only_user'] = (int) currentUserId();
+        }
+        return $filters;
+    }
+
+    /** Ambil satu form; null (+ flash & redirect ditangani pemanggil) bila tak ada ATAU bukan milik user tanpa view_all. */
+    private function findVisible(int $id): ?array
+    {
+        $row = $this->formModel->find($id);
+        return FormDocument::canViewRow($row) ? $row : null;
     }
 
     public function index()
@@ -55,10 +67,14 @@ class FormController extends Controller
 
         $totalRows = $this->formModel->countFiltered($filters);
         $pg = paginationInfo($totalRows, (int) ($_GET['page'] ?? 1));
+        $rows = $this->formModel->listPaginated($filters, $pg['perPage'], $pg['offset']);
+
+        // Pembatas pembuat bukan filter pengguna -- jangan ikut ke URL paginasi / Cetak Semua.
+        unset($filters['only_user']);
 
         $this->view('form/list', [
             'pageTitle'  => 'Form',
-            'rows'       => $this->formModel->listPaginated($filters, $pg['perPage'], $pg['offset']),
+            'rows'       => $rows,
             'filters'    => $filters,
             'types'      => FormDocument::types(),
             'pagination' => $pg,
@@ -140,7 +156,7 @@ class FormController extends Controller
     {
         Middleware::requirePermission('form', 'edit');
 
-        $row = FormDocument::hydrate($this->formModel->find((int) ($_GET['id'] ?? 0)));
+        $row = FormDocument::hydrate($this->findVisible((int) ($_GET['id'] ?? 0)));
         if (!$row) {
             setFlash('error', 'Form tidak ditemukan.');
             $this->redirect('form', 'index');
@@ -166,7 +182,7 @@ class FormController extends Controller
         verifyCsrf();
 
         $id = (int) ($_POST['id'] ?? 0);
-        $existing = $this->formModel->find($id);
+        $existing = $this->findVisible($id);
         if (!$existing) {
             setFlash('error', 'Form tidak ditemukan.');
             $this->redirect('form', 'index');
@@ -206,7 +222,7 @@ class FormController extends Controller
     /** Halaman Detail: isian form ditampilkan rapi (bukan layout kertas). Cukup izin lihat Form. */
     public function detail()
     {
-        $row = FormDocument::hydrate($this->formModel->find((int) ($_GET['id'] ?? 0)));
+        $row = FormDocument::hydrate($this->findVisible((int) ($_GET['id'] ?? 0)));
         if (!$row) {
             setFlash('error', 'Form tidak ditemukan.');
             $this->redirect('form', 'index');
@@ -224,7 +240,7 @@ class FormController extends Controller
 
     public function print()
     {
-        $row = FormDocument::hydrate($this->formModel->find((int) ($_GET['id'] ?? 0)));
+        $row = FormDocument::hydrate($this->findVisible((int) ($_GET['id'] ?? 0)));
         if (!$row) {
             setFlash('error', 'Form tidak ditemukan.');
             $this->redirect('form', 'index');
@@ -241,7 +257,7 @@ class FormController extends Controller
         $rows = [];
         if (!empty($ids)) {
             foreach ($ids as $id) {
-                if ($row = $this->formModel->find($id)) {
+                if ($row = $this->findVisible($id)) {
                     $rows[] = $row;
                 }
             }
@@ -276,7 +292,7 @@ class FormController extends Controller
         verifyCsrf();
 
         $id = (int) ($_POST['id'] ?? 0);
-        $row = $this->formModel->find($id);
+        $row = $this->findVisible($id);
         if (!$row) {
             setFlash('error', 'Form tidak ditemukan.');
             $this->redirect('form', 'index');

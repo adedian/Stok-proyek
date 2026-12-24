@@ -20,11 +20,20 @@ $canCreate = can('pengajuan_budget', 'create');
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-body">
         <form method="GET" action="<?= BASE_URL ?>/pengajuan_budget" class="row g-2 align-items-end">
-            <div class="col-12 col-md-3">
+            <div class="col-12 col-md-4 col-xl-2">
                 <label class="form-label small text-muted mb-1">Nomor Pengajuan</label>
                 <input type="text" name="number" class="form-control form-control-sm" value="<?= e($filters['number']) ?>" placeholder="mis. 001/PB.HME">
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-12 col-md-5 col-xl-3">
+                <label class="form-label small text-muted mb-1">Rekening Tujuan</label>
+                <select name="tujuan" class="form-select form-select-sm">
+                    <option value="">Semua</option>
+                    <?php foreach ($tujuanOptions as $t): ?>
+                        <option value="<?= e($t) ?>" <?= $filters['tujuan'] === $t ? 'selected' : '' ?>><?= e($t) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small text-muted mb-1">Status</label>
                 <select name="status" class="form-select form-select-sm">
                     <option value="">Semua</option>
@@ -33,15 +42,15 @@ $canCreate = can('pengajuan_budget', 'create');
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-4 col-xl-2">
                 <label class="form-label small text-muted mb-1">Dari</label>
                 <input type="date" name="date_from" class="form-control form-control-sm" value="<?= e($filters['date_from']) ?>">
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-4 col-xl-2">
                 <label class="form-label small text-muted mb-1">Sampai</label>
                 <input type="date" name="date_to" class="form-control form-control-sm" value="<?= e($filters['date_to']) ?>">
             </div>
-            <div class="col-6 col-md-2 d-flex gap-2">
+            <div class="col-12 col-md-4 col-xl-1 d-flex gap-2">
                 <button type="submit" class="btn btn-sm btn-outline-primary w-100" title="Filter"><i class="bi bi-search"></i></button>
                 <a href="<?= BASE_URL ?>/pengajuan_budget" class="btn btn-sm btn-outline-secondary w-100" title="Reset"><i class="bi bi-x-circle"></i></a>
             </div>

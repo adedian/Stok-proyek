@@ -159,7 +159,23 @@ class PengajuanBudget extends Model
             $sql .= " AND pb.pengajuan_date <= :dt";
             $p['dt'] = $f['date_to'];
         }
+        if (($f['tujuan'] ?? '') !== '') {
+            $sql .= " AND EXISTS (SELECT 1 FROM pengajuan_budget_items fi WHERE fi.pengajuan_id = pb.id AND fi.tujuan = :tj)";
+            $p['tj'] = $f['tujuan'];
+        }
         return [$sql, $p];
+    }
+
+    /** Pilihan filter daftar: rekening tujuan yang benar-benar dipakai (termasuk ketik manual). */
+    public function tujuanOptions(): array
+    {
+        return array_column($this->db->fetchAll(
+            "SELECT DISTINCT i.tujuan
+               FROM pengajuan_budget_items i
+               JOIN pengajuan_budgets pb ON pb.id = i.pengajuan_id AND pb.deleted_at IS NULL
+              WHERE i.tujuan <> ''
+           ORDER BY i.tujuan ASC"
+        ), 'tujuan');
     }
 
     public function countFiltered(array $f): int

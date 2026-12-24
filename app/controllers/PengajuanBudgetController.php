@@ -44,6 +44,7 @@ class PengajuanBudgetController extends Controller
         $filters = [
             'number'    => is_string($_GET['number'] ?? null) ? trim($_GET['number']) : '',
             'status'    => is_string($_GET['status'] ?? null) ? trim($_GET['status']) : '',
+            'tujuan'    => is_string($_GET['tujuan'] ?? null) ? trim($_GET['tujuan']) : '',
             'date_from' => $valid($_GET['date_from'] ?? ''),
             'date_to'   => $valid($_GET['date_to'] ?? ''),
         ];
@@ -57,6 +58,7 @@ class PengajuanBudgetController extends Controller
             'pagination' => $pg,
             'baseQuery'  => http_build_query(array_filter(['module' => 'pengajuan_budget'] + $filters)),
             'statuses'   => PengajuanBudget::STATUS_LABELS,
+            'tujuanOptions' => $this->model->tujuanOptions(),
         ]);
     }
 

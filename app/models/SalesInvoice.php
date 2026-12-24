@@ -397,6 +397,30 @@ class SalesInvoice extends Model
         return $this->db->fetchAll($sql, $params);
     }
 
+    /**
+     * Uraian per invoice untuk kolom "Uraian" di daftar: deskripsi semua item digabung jadi
+     * 1 baris teks, urut sesuai input. [sales_invoice_id => "item A, item B"].
+     */
+    public function itemSummaries(array $invoiceIds): array
+    {
+        $map = [];
+        foreach (array_chunk($invoiceIds, 500) as $chunk) {
+            $ph = implode(',', array_fill(0, count($chunk), '?'));
+            $rows = $this->db->fetchAll(
+                "SELECT sales_invoice_id, description FROM sales_invoice_items
+                  WHERE sales_invoice_id IN ({$ph}) ORDER BY id ASC",
+                $chunk
+            );
+            foreach ($rows as $r) {
+                $text = trim(preg_replace('/\s+/u', ' ', (string) $r['description']));
+                if ($text !== '') {
+                    $map[(int) $r['sales_invoice_id']][] = $text;
+                }
+            }
+        }
+        return array_map(fn($parts) => implode(', ', $parts), $map);
+    }
+
     public function findWithRelations(int $id)
     {
         $sql = "SELECT si.*, c.client_name, c.client_code, c.address AS client_address,

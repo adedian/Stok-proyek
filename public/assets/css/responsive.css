@@ -1425,6 +1425,14 @@ body {
         padding-left: 1rem;
         padding-right: 1rem;
     }
+
+    /* Kolom "Uraian" (Invoice Keluar): tetap 1 baris; dibatasi supaya 1 invoice dengan banyak item
+       tidak melebarkan seluruh tabel. Teks lengkap ada di tooltip (atribut title). */
+    .table-responsive > table.table .col-uraian {
+        max-width: 420px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 }
 
 @media (max-width: 767.98px) {

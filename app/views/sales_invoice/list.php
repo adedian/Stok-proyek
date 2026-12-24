@@ -114,14 +114,15 @@
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 table-wide">
                 <thead class="table-light">
                     <tr>
                         <th class="no-print" style="width: 36px;"></th>
-                        <th>No. Invoice</th>
-                        <th>Jenis</th>
+                        <th style="width: 1%;">No. Invoice</th>
+                        <th style="width: 1%;">Jenis</th>
                         <th>Client</th>
                         <th>Project</th>
+                        <th>Uraian</th>
                         <th>Tanggal</th>
                         <th class="text-center">Termin</th>
                         <th class="text-end">Total</th>
@@ -131,7 +132,7 @@
                 </thead>
                 <tbody>
                     <?php if (empty($invoices)): ?>
-                        <tr><td colspan="10" class="p-0">
+                        <tr><td colspan="11" class="p-0">
                             <div class="empty-state">
                                 <i class="bi bi-cash-stack empty-icon"></i>
                                 <div class="empty-title">Belum ada Invoice Keluar</div>
@@ -159,6 +160,8 @@
                             </td>
                             <td><?= e($inv['client_name']) ?></td>
                             <td><?= e($inv['project_name'] ?? '-') ?></td>
+                            <?php $uraian = $summaries[(int) $inv['id']] ?? ''; ?>
+                            <td><div class="col-uraian" title="<?= e($uraian) ?>"><?= e($uraian !== '' ? $uraian : '-') ?></div></td>
                             <td><?= formatTanggal($inv['invoice_date']) ?></td>
                             <td class="text-center"><?= formatPercent($inv['dp_percentage']) ?>%</td>
                             <td class="text-end"><?= formatRupiah($inv['total_amount']) ?></td>

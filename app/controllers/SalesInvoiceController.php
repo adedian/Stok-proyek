@@ -75,6 +75,7 @@ class SalesInvoiceController extends Controller
         $this->view('sales_invoice/list', [
             'pageTitle' => 'Invoice Keluar',
             'invoices'  => $invoices,
+            'summaries' => $this->invoiceModel->itemSummaries(array_column($invoices, 'id')),
             'filters'   => $filters,
             'clients'   => $this->clientModel->activeList(),
         ]);

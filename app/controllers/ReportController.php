@@ -836,7 +836,10 @@ class ReportController extends Controller
                 // (sidebar "Invoice", validasi PO/pembayaran) TIDAK dihapus/diubah,
                 // cuma tidak lagi punya entry laporan terpisah di sini.
                 $model = new SalesInvoice();
-                $filters = ['date_from' => $dateFrom, 'date_to' => $dateTo, 'keyword' => $keyword];
+                // Filter Jenis Invoice: '' (semua) / 'invoice' / 'proforma' (kolom document_kind).
+                $documentKind = is_string($get['document_kind'] ?? null) && in_array($get['document_kind'], ['invoice', 'proforma'], true)
+                    ? $get['document_kind'] : '';
+                $filters = ['date_from' => $dateFrom, 'date_to' => $dateTo, 'keyword' => $keyword, 'document_kind' => $documentKind];
                 // Dikelompokkan per KATEGORI BARANG item (Master Kategori) + filter Kategori
                 // (Semua / tiap kategori / Belum Dikategorikan). Invoice berisi >1 kategori dibagi
                 // per porsi item (tidak dihitung ganda) -- lihat SalesInvoice::reportRowsByItemCategory().
@@ -861,8 +864,9 @@ class ReportController extends Controller
                         ['field' => 'total_amount', 'label' => 'Total', 'format' => 'rupiah', 'align' => 'end', 'sum' => true],
                     ],
                     'rows' => $rows,
-                    'filterForm' => ['date' => true, 'keyword' => true, 'category' => $model->itemCategoryOrder()],
-                    'filters' => compact('dateFrom', 'dateTo', 'keyword', 'categoryId'),
+                    'filterForm' => ['date' => true, 'keyword' => true, 'category' => $model->itemCategoryOrder(),
+                        'documentKind' => ['invoice' => 'Invoice', 'proforma' => 'Proforma Invoice']],
+                    'filters' => compact('dateFrom', 'dateTo', 'keyword', 'categoryId', 'documentKind'),
                     'exportQuery' => $this->buildExportQuery($get),
                 ];
 

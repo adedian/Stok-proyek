@@ -132,6 +132,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 <?php endif; ?>
             <?php endif; ?>
 
+            <?php if (!empty($filterForm['documentKind'])): ?>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Jenis Invoice</label>
+                    <select name="document_kind" class="form-select form-select-sm">
+                        <option value="">Semua Jenis</option>
+                        <?php foreach ($filterForm['documentKind'] as $key => $label): ?>
+                            <option value="<?= e($key) ?>" <?= ($filters['documentKind'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            <?php endif; ?>
+
             <?php if (isset($filterForm['category']) && is_array($filterForm['category'])): ?>
                 <div class="col-md-3">
                     <label class="form-label small text-muted mb-1">Kategori Barang</label>

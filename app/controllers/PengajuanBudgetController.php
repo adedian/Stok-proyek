@@ -19,7 +19,7 @@ require_once ROOT_PATH . '/app/models/ActivityLog.php';
  * UPDATE bersyarat (PengajuanBudget::transition()) sehingga aman dari klik ganda / request
  * basi. direalisasikan terkunci: tidak bisa diedit, dibatalkan, ataupun dihapus -- KECUALI Super Admin yang
  * dapat membatalkan realisasinya (unrealize(): alasan wajib, log terpisah, status kembali ke status
- * sebelum realisasi, transaksi Bank terkait menghalangi).
+ * sebelum realisasi -- atau langsung ke Draft bila target=draft; transaksi Bank terkait menghalangi).
  * Baris pembayaran boleh ditautkan ke PO (poInfo() = ringkasan PO baca-saja; PO asli tak pernah diubah).
  * Semua perubahan dicatat di pengajuan_budget_history + activity log. Semua POST wajib CSRF
  * dan memakai prepared statement + transaksi DB.
@@ -297,7 +297,8 @@ class PengajuanBudgetController extends Controller
 
     /**
      * Batalkan status Direalisasikan (KHUSUS Super Admin; dicek di backend, bukan hanya tombol disembunyikan).
-     * Status kembali ke status sebelum realisasi (dibaca dari histori). Tidak menghapus pengajuan maupun
+     * Status kembali ke status sebelum realisasi (dibaca dari histori), atau langsung ke Draft bila POST
+     * target=draft (tombol "Kembalikan ke Draft"). Tidak menghapus pengajuan maupun
      * catatan realisasi lama (histori tetap; jejaknya disalin ke pengajuan_budget_unrealize_log).
      * Bila baris tertaut ke transaksi Bank aktif, pembatalan otomatis DITOLAK dengan penjelasan.
      * Semuanya dalam 1 transaksi DB; UPDATE bersyarat + UNIQUE log mencegah pembatalan ganda.
@@ -325,6 +326,7 @@ class PengajuanBudgetController extends Controller
         }
 
         $pdo = getPDO();
+        $toDraft = ($_POST['target'] ?? '') === PengajuanBudget::DRAFT;
         $after = PengajuanBudget::DIAJUKAN;
         try {
             $pdo->beginTransaction();
@@ -334,7 +336,7 @@ class PengajuanBudgetController extends Controller
             if (!$cur || $cur['status'] !== PengajuanBudget::DIREALISASIKAN) {
                 throw new RuntimeException('status-berubah');
             }
-            $after = $this->model->statusBeforeLastRealize($id);
+            $after = $toDraft ? PengajuanBudget::DRAFT : $this->model->statusBeforeLastRealize($id);
             $extra = ['realized_at' => null, 'realized_by' => null];
             if ($after === PengajuanBudget::DRAFT) {
                 $extra['submitted_at'] = null;

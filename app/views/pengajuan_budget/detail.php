@@ -156,7 +156,10 @@ $actionForm = function (string $action, string $label, string $icon, string $btn
         if (!empty($actions['revert'])) { $actionForm('revert', 'Kembalikan ke Draft', 'bi-arrow-counterclockwise', 'btn-outline-secondary', 'Kembalikan ' . $pb['pengajuan_number'] . ' ke Draft agar bisa diedit?'); }
         if (!empty($actions['realize'])) { $actionForm('realize', 'Tandai Direalisasikan', 'bi-check2-circle', 'btn-success', 'Tandai ' . $pb['pengajuan_number'] . ' sebagai Direalisasikan? Setelah ini pengajuan terkunci (tidak bisa diedit/dibatalkan/dihapus).'); }
         if (!empty($actions['delete'])) { $actionForm('delete', 'Hapus', 'bi-trash', 'btn-outline-danger', 'Hapus pengajuan ' . $pb['pengajuan_number'] . '?'); }
-        if (!empty($actions['unrealize'])) { echo '<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#unrealizeModal"><i class="bi bi-arrow-counterclockwise"></i> Batalkan Realisasi</button> '; }
+        if (!empty($actions['unrealize'])) {
+            echo '<button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#toDraftModal"><i class="bi bi-pencil-square"></i> Kembalikan ke Draft</button> ';
+            echo '<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#unrealizeModal"><i class="bi bi-arrow-counterclockwise"></i> Batalkan Realisasi</button> ';
+        }
         ?>
         <?php if (!empty($actions['cancel'])): ?>
             <form method="POST" action="<?= e($postUrl('cancel')) ?>" class="mt-3 row g-2 align-items-end pb-confirm" data-message="Batalkan pengajuan <?= e($pb['pengajuan_number']) ?>?">
@@ -194,31 +197,37 @@ $actionForm = function (string $action, string $label, string $icon, string $btn
 </div>
 
 <?php if (!empty($actions['unrealize'])): ?>
-<div class="modal fade" id="unrealizeModal" tabindex="-1" aria-labelledby="unrealizeModalLabel" aria-hidden="true">
+<?php foreach ([
+    ['id' => 'unrealizeModal', 'target' => '', 'title' => 'Batalkan Realisasi', 'to' => 'Diajukan', 'yes' => 'Ya, Batalkan Realisasi', 'btn' => 'btn-danger'],
+    ['id' => 'toDraftModal', 'target' => 'draft', 'title' => 'Kembalikan ke Draft', 'to' => 'Draft', 'yes' => 'Ya, Kembalikan ke Draft', 'btn' => 'btn-primary'],
+] as $m): ?>
+<div class="modal fade" id="<?= $m['id'] ?>" tabindex="-1" aria-labelledby="<?= $m['id'] ?>Label" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" action="<?= e($postUrl('unrealize')) ?>" class="modal-content">
             <?= csrfField() ?>
             <input type="hidden" name="id" value="<?= $id ?>">
+            <input type="hidden" name="target" value="<?= $m['target'] ?>">
             <div class="modal-header">
-                <h5 class="modal-title" id="unrealizeModalLabel">Batalkan Realisasi</h5>
+                <h5 class="modal-title" id="<?= $m['id'] ?>Label"><?= $m['title'] ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <p class="mb-2">Batalkan status <strong>Direalisasikan</strong> pada pengajuan <strong><?= e($pb['pengajuan_number']) ?></strong>? Status akan kembali ke <strong>Diajukan</strong> dan pengajuan bisa diproses ulang.</p>
+                <p class="mb-2">Batalkan status <strong>Direalisasikan</strong> pada pengajuan <strong><?= e($pb['pengajuan_number']) ?></strong>? Status akan kembali ke <strong><?= $m['to'] ?></strong> dan pengajuan bisa <?= $m['target'] === 'draft' ? 'diedit lagi' : 'diproses ulang' ?>.</p>
                 <ul class="small text-muted ps-3 mb-3">
                     <li>Pengajuan &amp; catatan realisasi lama <strong>tidak dihapus</strong> &mdash; tercatat di Riwayat Perubahan.</li>
                     <li>Modul ini tidak membuat transaksi Kas/Bank, jadi saldo Bank tidak berubah. Jika Anda sudah mencatat Bank Keluar secara manual untuk realisasi ini, koreksi lewat menu Kas / Bank.</li>
                 </ul>
-                <label class="form-label" for="unrealizeReason">Alasan pembatalan <span class="text-danger">*</span></label>
-                <textarea id="unrealizeReason" name="unrealize_reason" class="form-control" rows="3" minlength="3" maxlength="500" required placeholder="Wajib diisi"></textarea>
+                <label class="form-label" for="<?= $m['id'] ?>Reason">Alasan pembatalan realisasi <span class="text-danger">*</span></label>
+                <textarea id="<?= $m['id'] ?>Reason" name="unrealize_reason" class="form-control" rows="3" minlength="3" maxlength="500" required placeholder="Wajib diisi"></textarea>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-danger"><i class="bi bi-arrow-counterclockwise"></i> Ya, Batalkan Realisasi</button>
+                <button type="submit" class="btn <?= $m['btn'] ?>"><i class="bi bi-arrow-counterclockwise"></i> <?= $m['yes'] ?></button>
             </div>
         </form>
     </div>
 </div>
+<?php endforeach; ?>
 <?php endif; ?>
 
 <script>

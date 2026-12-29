@@ -1203,7 +1203,8 @@ class Inventory extends Model
     /**
      * Stok Tersedia (PDF + Excel): SATU baris per barang (nama + satuan + gudang), qty = jumlah
      * saldo akhir semua baris inventori barang itu (beda project/scope), sama dengan pengelompokan
-     * Cetak Detail. Yang totalnya <= 0 tidak ikut. Urut nama barang -> satuan -> gudang.
+     * Cetak Detail. Yang totalnya <= 0 tidak ikut. Urut KODE barang (tanpa kode di paling bawah)
+     * -> nama -> satuan -> gudang.
      */
     public function stockAvailableReport(array $filters = []): array
     {
@@ -1222,7 +1223,12 @@ class Inventory extends Model
 
         $rows = array_values(array_filter($merged, fn(array $r): bool => round((float) $r['saldo_akhir'], 4) > 0));
         usort($rows, function (array $a, array $b): int {
-            return strcasecmp((string) $a['item_name'], (string) $b['item_name'])
+            $codeA = (string) ($a['item_code'] ?? '');
+            $codeB = (string) ($b['item_code'] ?? '');
+
+            return (($codeA === '') <=> ($codeB === ''))
+                ?: strnatcasecmp($codeA, $codeB)
+                ?: strcasecmp((string) $a['item_name'], (string) $b['item_name'])
                 ?: strcasecmp((string) $a['unit'], (string) $b['unit'])
                 ?: strcasecmp((string) ($a['warehouse_name'] ?? ''), (string) ($b['warehouse_name'] ?? ''));
         });

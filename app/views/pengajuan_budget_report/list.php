@@ -107,7 +107,7 @@ $qs = http_build_query($filterQuery);
             <?php $print = false; require __DIR__ . '/_report_table.php'; ?>
         </div>
         <div class="form-text mt-2">
-            <strong>Sisa Saldo</strong> = saldo aktual Bank pada <?= e(formatTanggal($report['saldo_date'])) ?> &minus; total pengajuan yang belum direalisasikan (Draft + Diajukan).
+            <strong>Sisa Saldo</strong> = saldo aktual Bank pada <?= e(formatTanggal($report['saldo_date'])) ?> &minus; total pengajuan yang belum direalisasikan (Draft + Diajukan) + pindah dana masuk dari rekening sendiri.
             Pengajuan <em>Direalisasikan</em> dianggap sudah tercatat sebagai Bank Keluar sehingga tidak dikurangkan lagi (tidak ada hitung ganda). Ini proyeksi saja &mdash; saldo Bank tidak berubah.
         </div>
     </div>

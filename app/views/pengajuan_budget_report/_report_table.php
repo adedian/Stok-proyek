@@ -114,7 +114,6 @@ $bg = fn(string $c, string $t) => 'background-color:' . e($c) . ';color:' . e($t
                     <td style="<?= $style ?>">Saldo <?= e($s['bank_name']) ?> tgl. <?= e($saldoDateLabel) ?></td>
                     <td class="num po-red" style="<?= $style ?>"><?= e($nf($s['sisa'])) ?></td>
                     <td colspan="3" class="nob" style="font-size:.8em;color:#666">
-                        <?php foreach ($s['incoming_from'] as $from => $amt): ?><div>Termasuk dana masuk Rp <?= e($nf($amt)) ?> dari <?= e($from) ?></div><?php endforeach; ?>
                         <?php if ($s['realized'] > 0): ?>Rp <?= e($nf($s['realized'])) ?> sudah direalisasikan (tercermin di saldo aktual, tidak dikurangkan lagi)<?php endif; ?>
                     </td>
                 </tr>

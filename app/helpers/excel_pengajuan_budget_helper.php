@@ -149,15 +149,8 @@ function streamPermintaanOtorisasi(array $report, string $periodLabel, string $f
             $sheet->getStyle("D{$r}")->getFont()->getColor()->setRGB($argb($s['text_color']));
             $sheet->getStyle("E{$r}")->getFont()->setBold(true)->getColor()->setRGB('C00000');
             $sheet->getStyle("E{$r}")->getNumberFormat()->setFormatCode($nf);
-            $notes = [];
-            foreach ($s['incoming_from'] as $from => $amt) {
-                $notes[] = 'Termasuk dana masuk Rp ' . number_format((float) $amt, fmod((float) $amt, 1) == 0.0 ? 0 : 2, '.', ',') . ' dari ' . $from;
-            }
             if ($s['realized'] > 0) {
-                $notes[] = 'Rp ' . number_format((float) $s['realized'], 0, '.', ',') . ' sudah direalisasikan (tercermin di saldo aktual, tidak dikurangkan lagi)';
-            }
-            if ($notes) {
-                $sheet->setCellValueExplicit("F{$r}", implode('; ', $notes), DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit("F{$r}", 'Rp ' . number_format((float) $s['realized'], 0, '.', ',') . ' sudah direalisasikan (tercermin di saldo aktual, tidak dikurangkan lagi)', DataType::TYPE_STRING);
                 $sheet->getStyle("F{$r}")->getFont()->setSize(8)->getColor()->setRGB('666666');
             }
             $r++;

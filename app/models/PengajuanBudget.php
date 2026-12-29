@@ -675,7 +675,7 @@ class PengajuanBudget extends Model
         // Pindah dana: baris yang tujuannya rekening sendiri -> uang keluar dari sumber, masuk ke tujuan.
         $ownBanks = $this->db->fetchAll("SELECT id, bank_name, no_rekening FROM master_banks WHERE deleted_at IS NULL AND is_active = 1");
         $company = (string) ((new SystemSetting())->getGroup('company')['company_name'] ?? '');
-        $incoming = []; // [bank tujuan][nama bank sumber] => nominal
+        $incoming = []; // bank tujuan => nominal masuk
         $flowRows = empty($f['bank_id']) ? $rows : $this->reportItems(['bank_id' => 0] + $f);
         foreach ($flowRows as $r) {
             if ($r['status'] === self::DIREALISASIKAN) {
@@ -683,14 +683,14 @@ class PengajuanBudget extends Model
             }
             $to = MasterBank::matchOwnAccount((string) $r['tujuan'], $ownBanks, $company);
             if ($to !== null) {
-                $incoming[$to][$r['bank_name']] = ($incoming[$to][$r['bank_name']] ?? 0.0) + (float) $r['amount'];
+                $incoming[$to] = ($incoming[$to] ?? 0.0) + (float) $r['amount'];
             }
         }
 
         foreach ($banks as $b) {
             $bid = (int) $b['id'];
             $g = $groups[$bid] ?? null;
-            $masuk = array_sum($incoming[$bid] ?? []);
+            $masuk = $incoming[$bid] ?? 0.0;
             $color = MasterBank::reportColor($b);
             $bal = $balances[$bid] ?? ['saldo' => 0.0, 'manual' => null];
             $awal = (float) $bal['saldo'];
@@ -703,7 +703,6 @@ class PengajuanBudget extends Model
                 'manual_date' => $bal['manual']['effective_date'] ?? null,
                 'outstanding' => $outstanding,
                 'incoming' => $masuk,
-                'incoming_from' => $incoming[$bid] ?? [],
                 'realized' => $g ? $g['realized'] : 0.0,
                 'sisa' => $awal - $outstanding + $masuk,
                 'has_pengajuan' => $g !== null,

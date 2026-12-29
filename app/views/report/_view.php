@@ -216,7 +216,6 @@ document.addEventListener('DOMContentLoaded', function () {
                             <option value="<?= e($key) ?>" <?= ($filters['stockType'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <div class="form-text">Hanya menyaring tampilan; Cetak &amp; Export tetap semua kategori.</div>
                 </div>
             <?php endif; ?>
 

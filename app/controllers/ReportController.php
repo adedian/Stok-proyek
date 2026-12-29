@@ -540,7 +540,11 @@ class ReportController extends Controller
 
     private function stockFilters(array $get): array
     {
+        // Filter Kategori (Jenis Stok) di layar ikut berlaku di Cetak & Export.
+        $stockType = trim($get['stock_type'] ?? '');
+
         return [
+            'stock_type'   => isset(stockTypeLabels()[$stockType]) ? $stockType : '',
             'project_id'   => trim($get['project_id'] ?? ''),
             'warehouse_id' => trim($get['warehouse_id'] ?? ''),
             'keyword'      => trim($get['keyword'] ?? ''),
@@ -737,9 +741,8 @@ class ReportController extends Controller
                 $model = new Inventory();
                 $stockFilter = trim($get['stock_filter'] ?? '');
                 $itemStatus = trim($get['item_status'] ?? '');
-                // Filter Jenis Stok -- HANYA memengaruhi tampilan layar, TIDAK ikut
-                // ke Cetak/Export (stockFilters() & buildExportQuery() sengaja tidak
-                // membawa 'stock_type'). Label dari sumber tunggal stockTypeLabels().
+                // Filter Jenis Stok -- berlaku di layar DAN Cetak/Export (lihat
+                // stockFilters()). Label dari sumber tunggal stockTypeLabels().
                 $stockTypeLabels = stockTypeLabels();
                 $stockType = isset($stockTypeLabels[trim($get['stock_type'] ?? '')]) ? trim($get['stock_type']) : '';
                 // Toggle "Tampilkan/Tanpa harga" HANYA untuk role ber-izin
@@ -1073,10 +1076,8 @@ class ReportController extends Controller
     private function buildExportQuery(array $get): string
     {
         $params = $get;
-        // 'stock_type' = filter Kategori Laporan Stok Barang: sengaja TIDAK ikut
-        // ke tombol Cetak/Export supaya cetak & ekspor selalu lengkap semua jenis stok.
         // 'page' = penanda halaman paginasi tampilan layar -- Cetak/Export tidak dipaginasi.
-        unset($params['module'], $params['action'], $params['type'], $params['stock_type'], $params['page']);
+        unset($params['module'], $params['action'], $params['type'], $params['page']);
         $query = http_build_query($params);
         return $query ? '&' . $query : '';
     }

@@ -1201,6 +1201,36 @@ class Inventory extends Model
     }
 
     /**
+     * Stok Tersedia (PDF + Excel): SATU baris per barang (nama + satuan + gudang), qty = jumlah
+     * saldo akhir semua baris inventori barang itu (beda project/scope), sama dengan pengelompokan
+     * Cetak Detail. Yang totalnya <= 0 tidak ikut. Urut nama barang -> satuan -> gudang.
+     */
+    public function stockAvailableReport(array $filters = []): array
+    {
+        $merged = [];
+        foreach ($this->stockMutationReport($filters) as $row) {
+            $key = mb_strtolower((string) $row['item_name']) . '|' . mb_strtolower((string) $row['unit']) . '|' . (string) ($row['warehouse_id'] ?? '');
+            if (!isset($merged[$key])) {
+                $merged[$key] = $row;
+                continue;
+            }
+            $merged[$key]['saldo_akhir'] += (float) $row['saldo_akhir'];
+            if (($merged[$key]['item_code'] ?? '') === '') {
+                $merged[$key]['item_code'] = $row['item_code'];
+            }
+        }
+
+        $rows = array_values(array_filter($merged, fn(array $r): bool => round((float) $r['saldo_akhir'], 4) > 0));
+        usort($rows, function (array $a, array $b): int {
+            return strcasecmp((string) $a['item_name'], (string) $b['item_name'])
+                ?: strcasecmp((string) $a['unit'], (string) $b['unit'])
+                ?: strcasecmp((string) ($a['warehouse_name'] ?? ''), (string) ($b['warehouse_name'] ?? ''));
+        });
+
+        return $rows;
+    }
+
+    /**
      * Gabungkan blok Cetak Detail yang barangnya SAMA (nama + satuan + gudang) jadi SATU kelompok.
      * Stok tersimpan per baris inventori (barang x project x scope x gudang), tapi label cetak
      * hanya "Nama [Gudang]" -- tanpa penggabungan, satu barang tampil sebagai beberapa blok

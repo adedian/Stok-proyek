@@ -487,12 +487,12 @@ class ReportController extends Controller
 
     /**
      * Stok TERSEDIA = saldo akhir > 0, mengikuti filter/centang baris yang sama dengan
-     * Cetak Rekap (tanpa harga). Dipakai printStockAvailable() & exportStockAvailable().
+     * Cetak Rekap (tanpa harga), digabung per barang + gudang. Dipakai printStockAvailable()
+     * & exportStockAvailable().
      */
     private function availableStockRows(): array
     {
-        $rows = (new Inventory())->stockMutationReport($this->stockFilters($_GET));
-        return array_values(array_filter($rows, fn($r) => (float) $r['saldo_akhir'] > 0));
+        return (new Inventory())->stockAvailableReport($this->stockFilters($_GET));
     }
 
     /** Cetak PDF Stok Tersedia (template "Laporan Stok Barang - Rekap" ringkas). */

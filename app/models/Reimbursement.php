@@ -101,6 +101,31 @@ class Reimbursement extends Model
         return round(max(0.0, $kasbon) - $total, 2);
     }
 
+    /**
+     * Keterangan baris Pengajuan Budget hasil penerusan. Diawali keterangan tiap baris pengeluaran reimbursement
+     * (mis. "Compro") supaya pembayar tahu reimburse ini untuk apa. $withItemNotes=false menghasilkan format lama,
+     * dipakai bin/fix_reimbursement_pb_keterangan.php untuk mengenali data lama yang belum diubah manual.
+     */
+    public static function forwardDescription(array $r, array $items, array $t, bool $withItemNotes = true): string
+    {
+        $parts = [];
+        if ($withItemNotes) {
+            $notes = array_map(fn($i) => trim(preg_replace('/\s+/u', ' ', (string) ($i['description'] ?? ''))), $items);
+            if ($notes = array_unique(array_filter($notes, 'strlen'))) {
+                $parts[] = implode('; ', $notes);
+            }
+        }
+        $parts[] = "Reimbursement {$r['reimb_number']} a.n. {$r['employee_name']}";
+        if (!empty($r['task'])) {
+            $parts[] = 'Tugas: ' . $r['task'];
+        }
+        $parts[] = count($items) . ' pengeluaran total ' . formatRupiah($t['total']);
+        if ($t['kasbon'] > 0) {
+            $parts[] = 'dikurangi kasbon ' . formatRupiah($t['kasbon']);
+        }
+        return mb_substr(implode(' | ', $parts), 0, 2000);
+    }
+
     // ------------------------------------------------------------------
     // Nomor
     // ------------------------------------------------------------------

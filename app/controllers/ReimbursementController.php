@@ -401,7 +401,7 @@ class ReimbursementController extends Controller
                     'tujuan'          => $fwd['tujuan'],
                     'tujuan_id'       => $fwd['tujuan_id'],
                     'amount'          => $t['net'],
-                    'keterangan'      => $this->forwardDescription($r, $items, $t),
+                    'keterangan'      => Reimbursement::forwardDescription($r, $items, $t),
                     'category_id'     => $allCat,
                     'project_id'      => null,
                 ]]);
@@ -910,19 +910,5 @@ class ReimbursementController extends Controller
             $errors[] = 'Rekening Tujuan wajib dipilih/diisi.';
         }
         return [['source_bank_id' => $bank, 'jenis_transaksi' => $jenis, 'tujuan' => $tujuan, 'tujuan_id' => $tid], $errors];
-    }
-
-    /** Keterangan baris Pengajuan Budget hasil penerusan: ringkas, rujukan nomor + pengaju + tugas. */
-    private function forwardDescription(array $r, array $items, array $t): string
-    {
-        $parts = ["Reimbursement {$r['reimb_number']} a.n. {$r['employee_name']}"];
-        if (!empty($r['task'])) {
-            $parts[] = 'Tugas: ' . $r['task'];
-        }
-        $parts[] = count($items) . ' pengeluaran total ' . formatRupiah($t['total']);
-        if ($t['kasbon'] > 0) {
-            $parts[] = 'dikurangi kasbon ' . formatRupiah($t['kasbon']);
-        }
-        return mb_substr(implode(' | ', $parts), 0, 2000);
     }
 }

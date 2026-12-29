@@ -78,6 +78,52 @@ class MasterBank extends Model
         return $no !== '' ? $name . ' - ' . $no : $name;
     }
 
+    /**
+     * Rekening Tujuan (teks bebas/snapshot) -> id Master Bank kalau penerimanya rekening perusahaan SENDIRI
+     * (pindah dana), selain itu null. Urutan:
+     *   1. nomor rekening di teks sama persis dgn No. Rekening Master Bank (spasi/strip diabaikan);
+     *   2. penerima memuat nama perusahaan DAN seluruh kata nama bank ("... Hexa Multi Energi - HR - BCA ..."
+     *      -> "BCA hr") -- berlaku walau No. Rekening di Master Bank kosong / salah ketik.
+     * Hasil yang ambigu (lebih dari satu rekening sama kuat) = null: saldo tidak ditebak.
+     * @param array $banks baris master_banks (id, bank_name, no_rekening)
+     */
+    public static function matchOwnAccount(string $tujuan, array $banks, string $companyName): ?int
+    {
+        preg_match_all('/\d(?:[ .\-]?\d)*/', $tujuan, $m);
+        $numbers = array_map(fn($n) => preg_replace('/\D/', '', $n), $m[0]);
+        $hit = [];
+        foreach ($banks as $b) {
+            $no = preg_replace('/\D/', '', (string) ($b['no_rekening'] ?? ''));
+            if (strlen($no) >= 6 && in_array($no, $numbers, true)) {
+                $hit[] = (int) $b['id'];
+            }
+        }
+        if ($hit) {
+            return count($hit) === 1 ? $hit[0] : null;
+        }
+
+        $words = fn(string $s) => preg_split('/[^a-z0-9]+/', strtolower($s), -1, PREG_SPLIT_NO_EMPTY);
+        $company = implode(' ', array_diff($words($companyName), ['pt', 'cv']));
+        $text = ' ' . implode(' ', $words($tujuan)) . ' ';
+        if ($company === '' || !str_contains($text, " {$company} ")) {
+            return null;
+        }
+        $rest = $words(str_replace(" {$company} ", ' ', $text));
+        $best = 0;
+        foreach ($banks as $b) {
+            $name = $words((string) $b['bank_name']);
+            if (!$name || array_diff($name, $rest) || count($name) < $best) {
+                continue;
+            }
+            if (count($name) > $best) {
+                $best = count($name);
+                $hit = [];
+            }
+            $hit[] = (int) $b['id'];
+        }
+        return count($hit) === 1 ? $hit[0] : null;
+    }
+
     public function activeList(): array
     {
         return $this->db->fetchAll(

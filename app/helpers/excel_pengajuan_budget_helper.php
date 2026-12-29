@@ -15,7 +15,8 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  *   kolom No | Rekening Sumber | Jenis Transaksi | Rekening Tujuan | Jumlah Pembayaran | Keterangan | Kategori,
  *   dikelompokkan per rekening sumber (warna dari Master Bank), nomor urut mulai 1 per kelompok,
  *   TOTAL per kelompok (rumus SUM), TOTAL KESELURUHAN (rumus), blok "Saldo ... tgl." (saldo aktual Bank)
- *   dan "Sisa Saldo setelah pembayaran" (rumus saldo - pengajuan yang belum direalisasikan) + catatan rekening.
+ *   dan "Sisa Saldo setelah pembayaran" (rumus saldo - pengajuan yang belum direalisasikan + pindah dana masuk)
+ *   + catatan rekening.
  *
  * @param array  $report  hasil PengajuanBudget::buildReport()
  * @param string $periodLabel mis. "TGL. 29 Oktober 2026"
@@ -140,15 +141,23 @@ function streamPermintaanOtorisasi(array $report, string $periodLabel, string $f
         $r++;
         foreach ($report['saldo'] as $i => $s) {
             $sheet->setCellValueExplicit("D{$r}", 'Saldo ' . $s['bank_name'] . ' tgl. ' . $dLabel, DataType::TYPE_STRING);
-            // rumus: saldo aktual - pengajuan yang belum direalisasikan (nilai tetap saat export)
-            $sheet->setCellValue("E{$r}", '=E' . $saldoRows[$i] . '-' . number_format((float) $s['outstanding'], 2, '.', ''));
+            // rumus: saldo aktual - pengajuan yang belum direalisasikan + pindah dana masuk (nilai tetap saat export)
+            $sheet->setCellValue("E{$r}", '=E' . $saldoRows[$i] . '-' . number_format((float) $s['outstanding'], 2, '.', '')
+                . '+' . number_format((float) $s['incoming'], 2, '.', ''));
             $sheet->getStyle("D{$r}:E{$r}")->applyFromArray($thin);
             $sheet->getStyle("D{$r}:E{$r}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($argb($s['color']));
             $sheet->getStyle("D{$r}")->getFont()->getColor()->setRGB($argb($s['text_color']));
             $sheet->getStyle("E{$r}")->getFont()->setBold(true)->getColor()->setRGB('C00000');
             $sheet->getStyle("E{$r}")->getNumberFormat()->setFormatCode($nf);
+            $notes = [];
+            foreach ($s['incoming_from'] as $from => $amt) {
+                $notes[] = 'Termasuk dana masuk Rp ' . number_format((float) $amt, fmod((float) $amt, 1) == 0.0 ? 0 : 2, '.', ',') . ' dari ' . $from;
+            }
             if ($s['realized'] > 0) {
-                $sheet->setCellValueExplicit("F{$r}", 'Rp ' . number_format((float) $s['realized'], 0, '.', ',') . ' sudah direalisasikan (tercermin di saldo aktual, tidak dikurangkan lagi)', DataType::TYPE_STRING);
+                $notes[] = 'Rp ' . number_format((float) $s['realized'], 0, '.', ',') . ' sudah direalisasikan (tercermin di saldo aktual, tidak dikurangkan lagi)';
+            }
+            if ($notes) {
+                $sheet->setCellValueExplicit("F{$r}", implode('; ', $notes), DataType::TYPE_STRING);
                 $sheet->getStyle("F{$r}")->getFont()->setSize(8)->getColor()->setRGB('666666');
             }
             $r++;

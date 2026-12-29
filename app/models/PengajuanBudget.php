@@ -4,6 +4,7 @@ require_once ROOT_PATH . '/app/models/DocumentNumber.php';
 require_once ROOT_PATH . '/app/models/MasterBank.php';
 require_once ROOT_PATH . '/app/models/BankTransaction.php';
 require_once ROOT_PATH . '/app/models/BankBalanceAdjustment.php';
+require_once ROOT_PATH . '/app/models/SystemSetting.php';
 
 /**
  * PengajuanBudget -- "Permintaan Otorisasi": daftar rencana pembayaran lintas rekening sumber
@@ -597,12 +598,16 @@ class PengajuanBudget extends Model
      *   groups[]  : tiap rekening sumber -> bank, color, text_color, rows[] (bernomor 1..n per kelompok), total
      *   grand     : total seluruh kelompok
      *   saldo[]   : per rekening -> saldo aktual (Bank sampai saldo_date), outstanding (draft/diajukan,
-     *               dikurangkan), realized (direalisasikan, TIDAK dikurangkan lagi), sisa
+     *               dikurangkan), incoming (pindah dana masuk dari draft/diajukan, ditambahkan),
+     *               realized (direalisasikan, TIDAK dikurangkan lagi), sisa
      *   saldo_date: tanggal acuan saldo
      *
      * ATURAN SALDO (anti hitung ganda):
      *   Saldo awal  = saldo AKTUAL modul Bank (masuk - keluar sampai saldo_date), dibaca langsung.
-     *   Sisa saldo  = saldo awal - total pengajuan yang BELUM direalisasikan (draft + diajukan) di rekening itu.
+     *   Sisa saldo  = saldo awal - total pengajuan yang BELUM direalisasikan (draft + diajukan) di rekening itu
+     *                 + nominal pengajuan (draft + diajukan) yang Rekening Tujuannya rekening itu sendiri
+     *                 (pindah dana antar rekening perusahaan, lihat MasterBank::matchOwnAccount()). Uang masuk
+     *                 dari rekening sumber mana pun ikut dihitung walau filter Rekening Sumber dipakai.
      *   Pengajuan 'direalisasikan' dianggap sudah dicatat sebagai Bank Keluar -> sudah tercermin di saldo
      *   aktual, jadi TIDAK dikurangkan lagi (hanya ditampilkan sebagai keterangan). Modul ini tidak pernah
      *   menulis ke bank_transactions, jadi saldo aktual tidak berubah karena pengajuan.
@@ -666,9 +671,26 @@ class PengajuanBudget extends Model
                 $p
             );
         }
+
+        // Pindah dana: baris yang tujuannya rekening sendiri -> uang keluar dari sumber, masuk ke tujuan.
+        $ownBanks = $this->db->fetchAll("SELECT id, bank_name, no_rekening FROM master_banks WHERE deleted_at IS NULL AND is_active = 1");
+        $company = (string) ((new SystemSetting())->getGroup('company')['company_name'] ?? '');
+        $incoming = []; // [bank tujuan][nama bank sumber] => nominal
+        $flowRows = empty($f['bank_id']) ? $rows : $this->reportItems(['bank_id' => 0] + $f);
+        foreach ($flowRows as $r) {
+            if ($r['status'] === self::DIREALISASIKAN) {
+                continue; // sudah tercermin di saldo aktual Bank
+            }
+            $to = MasterBank::matchOwnAccount((string) $r['tujuan'], $ownBanks, $company);
+            if ($to !== null) {
+                $incoming[$to][$r['bank_name']] = ($incoming[$to][$r['bank_name']] ?? 0.0) + (float) $r['amount'];
+            }
+        }
+
         foreach ($banks as $b) {
             $bid = (int) $b['id'];
             $g = $groups[$bid] ?? null;
+            $masuk = array_sum($incoming[$bid] ?? []);
             $color = MasterBank::reportColor($b);
             $bal = $balances[$bid] ?? ['saldo' => 0.0, 'manual' => null];
             $awal = (float) $bal['saldo'];
@@ -680,8 +702,10 @@ class PengajuanBudget extends Model
                 'saldo' => $awal,
                 'manual_date' => $bal['manual']['effective_date'] ?? null,
                 'outstanding' => $outstanding,
+                'incoming' => $masuk,
+                'incoming_from' => $incoming[$bid] ?? [],
                 'realized' => $g ? $g['realized'] : 0.0,
-                'sisa' => $awal - $outstanding,
+                'sisa' => $awal - $outstanding + $masuk,
                 'has_pengajuan' => $g !== null,
             ];
         }
